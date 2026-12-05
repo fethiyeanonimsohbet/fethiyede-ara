@@ -1,0 +1,377 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsername(username) {
+      return username is string && username.size() >= 3 && username.size() <= 24 && username.matches('^[a-z0-9_]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.uid == 'w4PvQvGQVnhZupKOVfCl5TwHT1Y2' && (
+          ('admin' in request.auth.token && request.auth.token.admin == true) ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // Validation helpers
+    function isValidPublicUser(data, userId) {
+      return data.keys().hasAll(['uid', 'username', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'username', 'createdAt']) &&
+        data.uid == userId &&
+        isValidUsername(data.username) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublicUserAdminUpdate(data, userId) {
+      return data.keys().hasAll(['uid', 'username', 'createdAt', 'accountStatus', 'statusReason', 'statusUpdatedAt', 'statusUpdatedBy']) &&
+        data.keys().hasOnly(['uid', 'username', 'createdAt', 'accountStatus', 'statusReason', 'statusUpdatedAt', 'statusUpdatedBy']) &&
+        data.uid == userId &&
+        isValidUsername(data.username) &&
+        data.createdAt is timestamp &&
+        data.accountStatus in ['active', 'suspended'] &&
+        data.statusReason is string && data.statusReason.size() <= 300 &&
+        data.statusUpdatedAt is timestamp &&
+        isValidId(data.statusUpdatedBy);
+    }
+
+    function isValidPrivateUserInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'username', 'fullName', 'email', 'authProvider', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'username', 'fullName', 'email', 'authProvider', 'createdAt']) &&
+        data.uid == userId &&
+        isValidUsername(data.username) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.authProvider in ['password', 'google'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserSettings(data) {
+      return data.keys().hasAll(['allowMessages', 'showReadReceipts', 'notifyListingStatus', 'notifyNewMessages', 'updatedAt']) &&
+        data.keys().hasOnly(['allowMessages', 'showReadReceipts', 'notifyListingStatus', 'notifyNewMessages', 'updatedAt']) &&
+        data.allowMessages is bool &&
+        data.showReadReceipts is bool &&
+        data.notifyListingStatus is bool &&
+        data.notifyNewMessages is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidListing(data) {
+      return data.keys().hasAll(['ownerId', 'ownerUsername', 'title', 'description', 'price', 'condition', 'category', 'location', 'images', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'ownerUsername', 'title', 'description', 'price', 'condition', 'category', 'location', 'images', 'status', 'rejectionReason', 'reviewedBy', 'reviewedAt', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidUsername(data.ownerUsername) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 2000 &&
+        data.price is number && data.price >= 0 && data.price <= 100000000 &&
+        data.condition in ['second_hand', 'new'] &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 40 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 60 &&
+        data.images is list && data.images.size() <= 5 &&
+        (data.images.size() == 0 || (data.images[0] is string && data.images[0].size() <= 1024)) &&
+        data.status in ['pending', 'approved', 'rejected', 'archived'] &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 500)) &&
+        (!('reviewedBy' in data) || isValidId(data.reviewedBy)) &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll(['listingId', 'listingTitle', 'listingPrice', 'buyerId', 'buyerUsername', 'sellerId', 'sellerUsername', 'participants', 'lastMessage', 'lastMessageAt', 'createdAt']) &&
+        data.keys().hasOnly(['listingId', 'listingTitle', 'listingPrice', 'listingImage', 'buyerId', 'buyerUsername', 'sellerId', 'sellerUsername', 'participants', 'lastMessage', 'lastMessageAt', 'createdAt']) &&
+        isValidId(data.listingId) &&
+        data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+        data.listingPrice is number && data.listingPrice >= 0 &&
+        (!('listingImage' in data) || (data.listingImage is string && data.listingImage.size() <= 1024)) &&
+        isValidId(data.buyerId) &&
+        isValidUsername(data.buyerUsername) &&
+        isValidId(data.sellerId) &&
+        isValidUsername(data.sellerUsername) &&
+        data.buyerId != data.sellerId &&
+        data.participants is list && data.participants.size() == 2 &&
+        data.participants[0] is string && data.participants[1] is string &&
+        data.lastMessage is string && data.lastMessage.size() <= 1000 &&
+        data.lastMessageAt is timestamp &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderUsername', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['senderId', 'senderUsername', 'text', 'createdAt']) &&
+        data.senderId == request.auth.uid &&
+        isValidUsername(data.senderUsername) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'type', 'title', 'body', 'read', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'type', 'title', 'body', 'listingId', 'conversationId', 'read', 'createdAt']) &&
+        isValidId(data.userId) &&
+        data.type in ['listing_approved', 'listing_rejected', 'new_message'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 600 &&
+        (!('listingId' in data) || isValidId(data.listingId)) &&
+        (!('conversationId' in data) || isValidId(data.conversationId)) &&
+        data.read is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['reporterId', 'reporterUsername', 'reportedUserId', 'reportedUsername', 'reason', 'details', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['reporterId', 'reporterUsername', 'reportedUserId', 'reportedUsername', 'listingId', 'listingTitle', 'reason', 'details', 'status', 'resolutionNote', 'reviewedBy', 'reviewedAt', 'createdAt', 'updatedAt']) &&
+        isValidId(data.reporterId) &&
+        isValidUsername(data.reporterUsername) &&
+        isValidId(data.reportedUserId) &&
+        isValidUsername(data.reportedUsername) &&
+        data.reporterId != data.reportedUserId &&
+        (!('listingId' in data) || isValidId(data.listingId)) &&
+        (!('listingTitle' in data) || (data.listingTitle is string && data.listingTitle.size() <= 100)) &&
+        data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 120 &&
+        data.details is string && data.details.size() <= 600 &&
+        data.status in ['open', 'in_review', 'resolved', 'dismissed'] &&
+        (!('resolutionNote' in data) || (data.resolutionNote is string && data.resolutionNote.size() <= 500)) &&
+        (!('reviewedBy' in data) || isValidId(data.reviewedBy)) &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminLog(data) {
+      return data.keys().hasAll(['adminId', 'actionType', 'targetType', 'targetId', 'targetLabel', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['adminId', 'actionType', 'targetType', 'targetId', 'targetLabel', 'details', 'createdAt']) &&
+        isValidId(data.adminId) &&
+        data.actionType in ['listing_approved', 'listing_rejected', 'listing_archived', 'user_suspended', 'user_activated', 'report_updated'] &&
+        data.targetType in ['listing', 'user', 'report'] &&
+        isValidId(data.targetId) &&
+        data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 120 &&
+        data.details is string && data.details.size() >= 1 && data.details.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    // Admins collection (read-only from client for primary admin UID verification)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId) && userId == 'w4PvQvGQVnhZupKOVfCl5TwHT1Y2';
+      allow list, write: if false;
+    }
+
+    // Public non-PII user profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidPublicUser(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/usernames/$(incoming().username)) &&
+        getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.uid == userId;
+      allow update: if isValidId(userId) && isAdmin() &&
+        isValidPublicUserAdminUpdate(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().username == existing().username &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().statusUpdatedBy == request.auth.uid &&
+        incoming().statusUpdatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'statusReason', 'statusUpdatedAt', 'statusUpdatedBy']);
+      allow delete: if false;
+
+      // Private PII (fullName, email) — strictly owner or admin, immutable after creation
+      match /private/info {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isOwner(userId) &&
+          isValidPrivateUserInfo(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId)) &&
+          getAfter(/databases/$(database)/documents/users/$(userId)).data.username == incoming().username;
+        allow update, delete: if false;
+      }
+
+      // Private user settings (messaging & notification preferences)
+      match /private/settings {
+        allow get: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isOwner(userId) &&
+          isValidUserSettings(incoming()) &&
+          incoming().updatedAt == request.time;
+        allow delete: if false;
+      }
+    }
+
+    // Username uniqueness reservation (authenticated get & atomic create only, never list)
+    match /usernames/{username} {
+      allow get: if isValidUsername(username) && isSignedIn();
+      allow create: if isValidUsername(username) && isSignedIn() &&
+        incoming().keys().hasAll(['uid', 'createdAt']) &&
+        incoming().keys().hasOnly(['uid', 'createdAt']) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        !exists(/databases/$(database)/documents/usernames/$(username)) &&
+        existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update, delete, list: if false;
+    }
+
+    // Listings: approved listings are public; pending/rejected/archived only visible to owner & admin
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (
+        existing().status == 'approved' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if existing().status == 'approved' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isValidId(listingId) && isSignedIn() &&
+        isValidListing(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        !('rejectionReason' in incoming()) &&
+        !('reviewedBy' in incoming()) &&
+        !('reviewedAt' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(listingId) && isSignedIn() && isValidListing(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().ownerUsername == existing().ownerUsername &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Admin moderation action (approve or reject with reason)
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rejectionReason', 'reviewedBy', 'reviewedAt', 'updatedAt']) &&
+            incoming().status in ['approved', 'rejected', 'archived'] &&
+            incoming().reviewedBy == request.auth.uid &&
+            incoming().reviewedAt == request.time &&
+            (incoming().status != 'rejected' || ('rejectionReason' in incoming() && incoming().rejectionReason.size() >= 3))
+          ) ||
+          // Owner editing and resubmitting to pending review (never self-approving)
+          (existing().ownerId == request.auth.uid &&
+            incoming().status in ['pending', 'archived'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'price', 'condition', 'category', 'location', 'images', 'status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(listingId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Conversations & Messages
+    match /conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isSignedIn() && (request.auth.uid in existing().participants);
+      allow list: if isSignedIn() && (request.auth.uid in existing().participants);
+
+      allow create: if isValidId(conversationId) && isSignedIn() &&
+        isValidConversation(incoming()) &&
+        incoming().buyerId == request.auth.uid &&
+        request.auth.uid in incoming().participants &&
+        incoming().createdAt == request.time &&
+        incoming().lastMessageAt == request.time &&
+        exists(/databases/$(database)/documents/listings/$(incoming().listingId));
+
+      allow update: if isValidId(conversationId) && isSignedIn() &&
+        request.auth.uid in existing().participants &&
+        isValidConversation(incoming()) &&
+        incoming().listingId == existing().listingId &&
+        incoming().buyerId == existing().buyerId &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().participants == existing().participants &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().lastMessageAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastMessageAt']);
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isValidId(conversationId) && isValidId(messageId) && isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+        allow list: if isValidId(conversationId) && isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+        allow create: if isValidId(conversationId) && isValidId(messageId) && isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants &&
+          isValidChatMessage(incoming()) &&
+          incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(notificationId) && isSignedIn() &&
+        isValidNotification(incoming()) &&
+        incoming().read == false &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || incoming().type == 'new_message');
+      allow update: if isValidId(notificationId) && isSignedIn() &&
+        existing().userId == request.auth.uid &&
+        isValidNotification(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().type == existing().type &&
+        incoming().title == existing().title &&
+        incoming().body == existing().body &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(notificationId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // User Reports (submitted by signed-in users, reviewed/updated strictly by admins)
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+      allow create: if isValidId(reportId) && isSignedIn() &&
+        isValidReport(incoming()) &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().status == 'open' &&
+        !('resolutionNote' in incoming()) &&
+        !('reviewedBy' in incoming()) &&
+        !('reviewedAt' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(reportId) && isAdmin() &&
+        isValidReport(incoming()) &&
+        incoming().reporterId == existing().reporterId &&
+        incoming().reportedUserId == existing().reportedUserId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().reviewedBy == request.auth.uid &&
+        incoming().reviewedAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolutionNote', 'reviewedBy', 'reviewedAt', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Immutable Admin Audit Logs
+    match /adminLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() &&
+        isValidAdminLog(incoming()) &&
+        incoming().adminId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

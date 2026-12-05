@@ -1,0 +1,8 @@
+{
+  "name": "Fethiyede Ara",
+  "description": "Fethiye ve çevresi için mobil öncelikli yerel ikinci el ve yeni ürün ilan platformu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

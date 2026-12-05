@@ -1,0 +1,8 @@
+{
+  "appId": "com.fethiyedeara.app",
+  "appName": "Fethiyede Ara",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}

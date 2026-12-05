@@ -1,0 +1,41 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType is string
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // İlan fotoğrafları:
+    // - Yalnızca oturum açmış sahibi kendi UID klasöründe okuma, yükleme ve silme yapabilir.
+    // - Onaylı ilan görselleri Firestore'da saklanan token'lı indirme URL'si üzerinden görüntülenir;
+    //   bu nedenle Storage API listeleme ve yetkisiz SDK erişimi tamamen kapalıdır.
+    match /listings/{userId}/{fileName} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidImageUpload();
+    }
+
+    // Profil fotoğrafları:
+    // - Yalnızca oturum açmış sahibi kendi UID klasöründe okuma, yükleme ve eski fotoğrafı silme yapabilir.
+    // - Diğer kullanıcılar avatarı kullanıcının Auth/profil URL token'ı üzerinden görüntüler; SDK listeleme kapalıdır.
+    match /avatars/{userId}/{fileName} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidImageUpload();
+    }
+
+    // Diğer tüm yollar (sohbet dahil) varsayılan olarak tamamen kapalıdır
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
