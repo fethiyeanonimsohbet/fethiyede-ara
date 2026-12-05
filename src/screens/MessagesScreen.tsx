@@ -2,13 +2,16 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   addDoc,
   collection,
-  deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
+  Timestamp,
   updateDoc,
+  where,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   AlertCircle,
@@ -32,12 +35,21 @@ import {
   X,
 } from 'lucide-react';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
-import { AppNotification, ChatMessage, Conversation, formatPriceTRY, Listing } from '../types';
+import {
+  AppNotification,
+  ChatMessage,
+  Conversation,
+  DeletedConversationRecord,
+  formatPriceTRY,
+  Listing,
+} from '../types';
 
 interface MessagesScreenProps {
   currentUid: string | null;
   currentUsername: string | null;
   conversations: Conversation[];
+  deletedConvRecords?: Record<string, DeletedConversationRecord>;
+  deletedConvsReady?: boolean;
   listings?: Listing[];
   notifications?: AppNotification[];
   unreadNotifications?: number;
@@ -136,47 +148,26 @@ function saveBlockedUserIds(uid: string | null, ids: string[]): void {
   }
 }
 
-const DELETED_CONVS_EVENT = 'fethiyede-ara-deleted-convs-changed';
-
-function loadDeletedConversations(uid: string | null): Record<string, number> {
-  if (!uid) return {};
-  try {
-    const raw = window.localStorage.getItem(`fethiyede_ara_deleted_convs_${uid}`);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const result: Record<string, number> = {};
-    for (const [key, val] of Object.entries(parsed)) {
-      if (typeof key === 'string' && typeof val === 'number' && Number.isFinite(val)) {
-        result[key] = val;
-      }
-    }
-    return result;
-  } catch {
-    return {};
+function toFirestoreTimestamp(value: unknown): Timestamp | null {
+  if (!value) return null;
+  if (value instanceof Timestamp) return value;
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    'seconds' in value &&
+    'nanoseconds' in value &&
+    typeof (value as { seconds: unknown }).seconds === 'number' &&
+    typeof (value as { nanoseconds: unknown }).nanoseconds === 'number'
+  ) {
+    const ts = value as { seconds: number; nanoseconds: number };
+    return new Timestamp(ts.seconds, ts.nanoseconds);
   }
+  return null;
 }
 
-function saveDeletedConversations(uid: string | null, map: Record<string, number>): void {
-  if (!uid) {
-    throw new Error('Kullanıcı oturumu bulunamadı.');
-  }
-  window.localStorage.setItem(`fethiyede_ara_deleted_convs_${uid}`, JSON.stringify(map));
-  window.dispatchEvent(new Event(DELETED_CONVS_EVENT));
-}
-
-export function clearDeletedConversationForUser(uid: string | null, convId: string): void {
-  if (!uid || !convId) return;
-  try {
-    const current = loadDeletedConversations(uid);
-    if (!(convId in current)) return;
-    const next = { ...current };
-    delete next[convId];
-    window.localStorage.setItem(`fethiyede_ara_deleted_convs_${uid}`, JSON.stringify(next));
-    window.dispatchEvent(new Event(DELETED_CONVS_EVENT));
-  } catch {
-    // Ignore storage errors
-  }
+function getDeletedCutoffMs(record?: DeletedConversationRecord): number {
+  if (!record) return 0;
+  return toDateValue(record.deletedAt)?.getTime() ?? 0;
 }
 
 const ChatImageAttachment: React.FC<{
@@ -256,6 +247,8 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   currentUid,
   currentUsername,
   conversations,
+  deletedConvRecords = {},
+  deletedConvsReady = true,
   listings = [],
   notifications = [],
   unreadNotifications = 0,
@@ -278,9 +271,6 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   const [reportReason, setReportReason] = useState('Dolandırıcılık / Şüpheli Davranış');
   const [reportDetails, setReportDetails] = useState('');
   const [blockedIds, setBlockedIds] = useState<string[]>(() => loadBlockedUserIds(currentUid));
-  const [deletedConvMap, setDeletedConvMap] = useState<Record<string, number>>(() =>
-    loadDeletedConversations(currentUid)
-  );
   const [openListMenuConvId, setOpenListMenuConvId] = useState<string | null>(null);
   const [deleteTargetConv, setDeleteTargetConv] = useState<Conversation | null>(null);
   const [deletingConv, setDeletingConv] = useState(false);
@@ -292,23 +282,18 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeConv = conversations.find((c) => c.id === activeConversationId) ?? null;
+  const activeDeletedRecord = activeConversationId
+    ? deletedConvRecords[activeConversationId]
+    : undefined;
+  const activeDeletedAtTs = toFirestoreTimestamp(activeDeletedRecord?.deletedAt);
+  const activeDeletedAtMs = activeDeletedAtTs ? activeDeletedAtTs.toMillis() : null;
+  const hasPendingDeletedTimestamp = Boolean(activeDeletedRecord && !activeDeletedAtTs);
 
   useEffect(() => {
     setBlockedIds(loadBlockedUserIds(currentUid));
-    setDeletedConvMap(loadDeletedConversations(currentUid));
     setOpenListMenuConvId(null);
     setDeleteTargetConv(null);
     setDeleteError('');
-  }, [currentUid]);
-
-  useEffect(() => {
-    const syncDeletedConvs = () => {
-      setDeletedConvMap(loadDeletedConversations(currentUid));
-    };
-    window.addEventListener(DELETED_CONVS_EVENT, syncDeletedConvs);
-    return () => {
-      window.removeEventListener(DELETED_CONVS_EVENT, syncDeletedConvs);
-    };
   }, [currentUid]);
 
   useEffect(() => {
@@ -328,13 +313,19 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   }, [searchOpen]);
 
   useEffect(() => {
-    if (!currentUid || !activeConversationId) {
+    if (!currentUid || !activeConversationId || hasPendingDeletedTimestamp) {
       setMessages([]);
       return;
     }
 
     const path = `conversations/${activeConversationId}/messages`;
-    const q = query(collection(db, path), orderBy('createdAt', 'asc'));
+    const messagesRef = collection(db, path);
+    const cutoffTs =
+      activeDeletedAtMs !== null ? Timestamp.fromMillis(activeDeletedAtMs) : null;
+    const q = cutoffTs
+      ? query(messagesRef, where('createdAt', '>', cutoffTs), orderBy('createdAt', 'asc'))
+      : query(messagesRef, orderBy('createdAt', 'asc'));
+
     const unsub = onSnapshot(
       q,
       (snap) => {
@@ -352,20 +343,28 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
     );
 
     return () => unsub();
-  }, [currentUid, activeConversationId]);
+  }, [currentUid, activeConversationId, activeDeletedAtMs, hasPendingDeletedTimestamp]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
   const visibleConversations = useMemo(() => {
+    if (!deletedConvsReady) return [];
     return conversations.filter((conv) => {
-      const deletedAt = deletedConvMap[conv.id];
-      if (typeof deletedAt !== 'number') return true;
+      const record = deletedConvRecords[conv.id];
+      if (!record) return true;
+      if (!record.deletedAt) {
+        return !record.hidden;
+      }
+      const deletedAtMs = getDeletedCutoffMs(record);
       const lastMsgMs = toDateValue(conv.lastMessageAt ?? conv.createdAt)?.getTime() ?? 0;
-      return lastMsgMs > deletedAt;
+      if (lastMsgMs > deletedAtMs) {
+        return true;
+      }
+      return !record.hidden;
     });
-  }, [conversations, deletedConvMap]);
+  }, [conversations, deletedConvRecords, deletedConvsReady]);
 
   const unreadCountByConv = useMemo(() => {
     const map = new Map<string, number>();
@@ -383,37 +382,64 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
     return visibleConversations.filter((conv) => {
       const otherUsername =
         conv.buyerId === currentUid ? conv.sellerUsername : conv.buyerUsername;
-      const haystack = `${otherUsername} ${conv.lastMessage} ${conv.listingTitle}`.toLocaleLowerCase(
+      const deletedAtMs = getDeletedCutoffMs(deletedConvRecords[conv.id]);
+      const lastMsgMs = toDateValue(conv.lastMessageAt ?? conv.createdAt)?.getTime() ?? 0;
+      const hasVisibleLastMsg = deletedAtMs === 0 || lastMsgMs > deletedAtMs;
+      const visibleLastMsg = hasVisibleLastMsg ? conv.lastMessage : '';
+      const haystack = `${otherUsername} ${visibleLastMsg} ${conv.listingTitle}`.toLocaleLowerCase(
         'tr-TR'
       );
       return haystack.includes(q);
     });
-  }, [visibleConversations, currentUid, searchQuery]);
+  }, [visibleConversations, currentUid, searchQuery, deletedConvRecords]);
 
   const handleConfirmDeleteConversation = async () => {
     if (!currentUid || !deleteTargetConv || deletingConv) return;
+    const targetConvId = deleteTargetConv.id;
     setDeletingConv(true);
     setDeleteError('');
 
     try {
+      const deletedRef = doc(db, 'users', currentUid, 'deletedConversations', targetConvId);
+      const hasExistingRecord =
+        Boolean(deletedConvRecords[targetConvId]) || (await getDoc(deletedRef)).exists();
+
       const ownNotifs = notifications.filter(
-        (n) => n.userId === currentUid && n.conversationId === deleteTargetConv.id
+        (n) => n.userId === currentUid && n.conversationId === targetConvId
       );
-      for (const notif of ownNotifs) {
-        await deleteDoc(doc(db, 'notifications', notif.id));
+
+      const batch = writeBatch(db);
+      if (hasExistingRecord) {
+        batch.update(deletedRef, {
+          hidden: true,
+          deletedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        batch.set(deletedRef, {
+          userId: currentUid,
+          conversationId: targetConvId,
+          hidden: true,
+          deletedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
       }
 
-      const convTimeMs =
-        toDateValue(deleteTargetConv.lastMessageAt ?? deleteTargetConv.createdAt)?.getTime() ?? 0;
-      const deletedAt = Math.max(Date.now(), convTimeMs);
-      const nextMap: Record<string, number> = {
-        ...deletedConvMap,
-        [deleteTargetConv.id]: deletedAt,
-      };
-      saveDeletedConversations(currentUid, nextMap);
-      setDeletedConvMap(nextMap);
+      const maxNotifsInFirstBatch = 490;
+      ownNotifs.slice(0, maxNotifsInFirstBatch).forEach((notif) => {
+        batch.delete(doc(db, 'notifications', notif.id));
+      });
+      await batch.commit();
 
-      if (activeConversationId === deleteTargetConv.id) {
+      for (let i = maxNotifsInFirstBatch; i < ownNotifs.length; i += 490) {
+        const extraBatch = writeBatch(db);
+        ownNotifs.slice(i, i + 490).forEach((notif) => {
+          extraBatch.delete(doc(db, 'notifications', notif.id));
+        });
+        await extraBatch.commit();
+      }
+
+      if (activeConversationId === targetConvId) {
         onSelectConversation(null);
       }
       setDeleteTargetConv(null);
@@ -1369,6 +1395,12 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
                 conv.buyerId === currentUid ? conv.sellerUsername : conv.buyerUsername;
               const unreadCount = unreadCountByConv.get(conv.id) ?? 0;
               const timeLabel = formatMessageListTime(conv.lastMessageAt ?? conv.createdAt);
+              const deletedAtMs = getDeletedCutoffMs(deletedConvRecords[conv.id]);
+              const lastMsgMs = toDateValue(conv.lastMessageAt ?? conv.createdAt)?.getTime() ?? 0;
+              const hasVisibleLastMsg = deletedAtMs === 0 || lastMsgMs > deletedAtMs;
+              const previewText = hasVisibleLastMsg
+                ? conv.lastMessage || 'Sohbet başlatıldı'
+                : 'Sohbet başlatıldı';
               const extraMeta = conv as Conversation & {
                 otherAvatarUrl?: string;
                 otherOnline?: boolean;
@@ -1400,7 +1432,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
                         {otherUsername}
                       </div>
                       <p className="text-[13px] text-white/80 truncate leading-snug">
-                        {conv.lastMessage || 'Sohbet başlatıldı'}
+                        {previewText}
                       </p>
                     </div>
 
@@ -1413,7 +1445,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
                         <span className="min-w-[24px] h-[24px] px-1.5 rounded-full bg-gradient-to-br from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-[12px] font-extrabold flex items-center justify-center tabular-nums shadow-[0_2px_10px_rgba(249,115,22,0.55)]">
                           {unreadCount > 99 ? '99+' : unreadCount}
                         </span>
-                      ) : conv.lastMessage ? (
+                      ) : hasVisibleLastMsg && conv.lastMessage ? (
                         <CheckCheck
                           aria-label="Okundu"
                           className="w-[18px] h-[18px] text-[#38BDF8]"

@@ -82,6 +82,16 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidDeletedConversation(data, userId, conversationId) {
+      return data.keys().hasAll(['userId', 'conversationId', 'hidden', 'deletedAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'conversationId', 'hidden', 'deletedAt', 'updatedAt']) &&
+        data.userId == userId &&
+        data.conversationId == conversationId &&
+        data.hidden is bool &&
+        data.deletedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidListing(data) {
       return data.keys().hasAll(['ownerId', 'ownerUsername', 'title', 'description', 'price', 'condition', 'category', 'location', 'images', 'status', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['ownerId', 'ownerUsername', 'title', 'description', 'price', 'condition', 'category', 'location', 'images', 'status', 'rejectionReason', 'reviewedBy', 'reviewedAt', 'createdAt', 'updatedAt']) &&
@@ -218,6 +228,30 @@ service cloud.firestore {
         allow create, update: if isValidId(userId) && isOwner(userId) &&
           isValidUserSettings(incoming()) &&
           incoming().updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      // Per-user permanent conversation deletion cutoff & visibility state
+      match /deletedConversations/{conversationId} {
+        allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(conversationId) && isOwner(userId) &&
+          isValidDeletedConversation(incoming(), userId, conversationId) &&
+          incoming().hidden == true &&
+          incoming().deletedAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+        allow update: if isValidId(userId) && isValidId(conversationId) && isOwner(userId) &&
+          isValidDeletedConversation(incoming(), userId, conversationId) &&
+          incoming().userId == existing().userId &&
+          incoming().conversationId == existing().conversationId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['hidden', 'deletedAt', 'updatedAt']) &&
+          (
+            (incoming().hidden == false && incoming().deletedAt == existing().deletedAt) ||
+            (incoming().hidden == true && incoming().deletedAt == request.time)
+          );
         allow delete: if false;
       }
     }

@@ -29,7 +29,7 @@ import { CategoriesScreen } from './screens/CategoriesScreen';
 import { CreateListingScreen } from './screens/CreateListingScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { ListingDetailScreen } from './screens/ListingDetailScreen';
-import { clearDeletedConversationForUser, MessagesScreen } from './screens/MessagesScreen';
+import { MessagesScreen } from './screens/MessagesScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { SearchScreen } from './screens/SearchScreen';
@@ -48,6 +48,7 @@ import {
   AUTHORIZED_ADMIN_UID,
   Conversation,
   DEFAULT_FILTERS,
+  DeletedConversationRecord,
   Listing,
   PrivateUserInfo,
   ScreenId,
@@ -109,6 +110,10 @@ function AppContent() {
   const [adminReports, setAdminReports] = useState<UserReport[]>([]);
   const [adminLogs, setAdminLogs] = useState<AdminActionLog[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [deletedConvRecords, setDeletedConvRecords] = useState<
+    Record<string, DeletedConversationRecord>
+  >({});
+  const [deletedConvsReady, setDeletedConvsReady] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
 
   const [homeCategory, setHomeCategory] = useState('all');
@@ -331,14 +336,19 @@ function AppContent() {
     return () => unsub();
   }, []);
 
-  // 3. Authenticated User Listeners (My Listings, Conversations, Notifications)
+  // 3. Authenticated User Listeners (My Listings, Conversations, Deleted Conversations, Notifications)
   useEffect(() => {
     if (!authReady || !currentUser || needsProfileCompletion || !username) {
       setMyListings([]);
       setConversations([]);
+      setDeletedConvRecords({});
+      setDeletedConvsReady(false);
       setNotifications([]);
       return;
     }
+
+    setDeletedConvRecords({});
+    setDeletedConvsReady(false);
 
     const myQ = query(
       collection(db, 'listings'),
@@ -381,6 +391,28 @@ function AppContent() {
       }
     );
 
+    const deletedConvsQ = collection(db, 'users', currentUser.uid, 'deletedConversations');
+    const unsubDeletedConvs = onSnapshot(
+      deletedConvsQ,
+      (snap) => {
+        const map: Record<string, DeletedConversationRecord> = {};
+        for (const d of snap.docs) {
+          map[d.id] = {
+            id: d.id,
+            ...(d.data() as Omit<DeletedConversationRecord, 'id'>),
+          };
+        }
+        setDeletedConvRecords(map);
+        setDeletedConvsReady(true);
+      },
+      (err) => {
+        if (auth.currentUser) {
+          console.warn('Deleted conversations listener notice:', err);
+        }
+        setDeletedConvsReady(true);
+      }
+    );
+
     const notifQ = query(
       collection(db, 'notifications'),
       where('userId', '==', currentUser.uid)
@@ -406,6 +438,7 @@ function AppContent() {
     return () => {
       unsubMy();
       unsubConv();
+      unsubDeletedConvs();
       unsubNotif();
     };
   }, [authReady, currentUser, needsProfileCompletion, username]);
@@ -591,9 +624,37 @@ function AppContent() {
       return;
     }
     const convId = `${listing.id}_${currentUser.uid}`;
-    clearDeletedConversationForUser(currentUser.uid, convId);
+    const deletedRef = doc(db, 'users', currentUser.uid, 'deletedConversations', convId);
+
+    const reopenDeletedChatIfNeeded = async () => {
+      try {
+        const localDeleted = deletedConvRecords[convId];
+        if (localDeleted) {
+          if (localDeleted.hidden) {
+            await updateDoc(deletedRef, {
+              hidden: false,
+              updatedAt: serverTimestamp(),
+            });
+          }
+          return;
+        }
+        if (!deletedConvsReady) {
+          const deletedSnap = await getDoc(deletedRef);
+          if (deletedSnap.exists() && deletedSnap.data().hidden === true) {
+            await updateDoc(deletedRef, {
+              hidden: false,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('Reopen deleted conversation notice:', err);
+      }
+    };
+
     const existingLocal = conversations.find((c) => c.id === convId);
     if (existingLocal) {
+      await reopenDeletedChatIfNeeded();
       setActiveConversationId(convId);
       navigate('messages');
       return;
@@ -619,6 +680,7 @@ function AppContent() {
         lastMessageAt: serverTimestamp(),
         createdAt: serverTimestamp(),
       });
+      await reopenDeletedChatIfNeeded();
       setActiveConversationId(convId);
       navigate('messages');
     } catch (err) {
@@ -626,6 +688,7 @@ function AppContent() {
       try {
         const existingServer = await getDoc(convRef);
         if (existingServer.exists()) {
+          await reopenDeletedChatIfNeeded();
           setActiveConversationId(convId);
           navigate('messages');
           return;
@@ -889,6 +952,8 @@ function AppContent() {
           currentUid={currentUser?.uid ?? null}
           currentUsername={username}
           conversations={conversations}
+          deletedConvRecords={deletedConvRecords}
+          deletedConvsReady={deletedConvsReady}
           listings={approvedListings}
           notifications={notifications}
           unreadNotifications={unreadNotifications}

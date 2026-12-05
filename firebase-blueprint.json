@@ -294,6 +294,19 @@
         "updatedAt"
       ]
     },
+    "DeletedConversation": {
+      "title": "DeletedConversation",
+      "description": "Per-user permanent deletion cutoff and visibility flag for a conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "conversationId": { "type": "string", "maxLength": 128 },
+        "hidden": { "type": "boolean" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "conversationId", "hidden", "deletedAt", "updatedAt"]
+    },
     "AdminActionLog": {
       "title": "AdminActionLog",
       "description": "Immutable audit trail of administrative moderation actions.",
@@ -343,6 +356,10 @@
     "/users/{userId}/private/settings": {
       "schema": { "$ref": "#/entities/UserSettings" },
       "description": "Private message and notification preferences."
+    },
+    "/users/{userId}/deletedConversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/DeletedConversation" },
+      "description": "Per-user permanent conversation deletion cutoff and visibility state."
     },
     "/usernames/{username}": {
       "schema": { "$ref": "#/entities/UsernameReservation" },

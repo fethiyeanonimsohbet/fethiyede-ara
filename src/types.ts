@@ -86,6 +86,15 @@ export interface ChatMessage {
   createdAt: unknown;
 }
 
+export interface DeletedConversationRecord {
+  id: string;
+  userId: string;
+  conversationId: string;
+  hidden: boolean;
+  deletedAt: unknown;
+  updatedAt: unknown;
+}
+
 export type AppNotificationType =
   | 'listing_approved'
   | 'listing_rejected'
