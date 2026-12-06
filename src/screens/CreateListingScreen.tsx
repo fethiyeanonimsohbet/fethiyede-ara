@@ -19,12 +19,14 @@ import {
   CreditCard,
   FileText,
   List,
+  Loader2,
   MapPin,
   Plus,
   Send,
   Settings,
   Tag,
   Trash2,
+  X,
 } from 'lucide-react';
 import { auth, db } from '../firebase';
 import {
@@ -33,6 +35,11 @@ import {
   Listing,
   ListingCondition,
 } from '../types';
+import {
+  isNativeAndroidRewardedSupported,
+  preloadNativeAndroidRewardedAd,
+  showNativeAndroidRewardedAd,
+} from '../utils/admobRewarded';
 import {
   deleteOwnListingPhotos,
   mapStorageErrorTR,
@@ -404,17 +411,30 @@ export const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
   const [confirmedRules, setConfirmedRules] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [rewardedAdBusy, setRewardedAdBusy] = useState(false);
+  const [rewardedAdNotice, setRewardedAdNotice] = useState<{
+    title: string;
+    message: string;
+    isError: boolean;
+  } | null>(null);
 
   const createdBlobUrlsRef = useRef<string[]>([]);
   const submitLockRef = useRef(false);
   const submittedRef = useRef(false);
   const draftListingIdRef = useRef<string | null>(null);
+  const rewardEarnedForDraftRef = useRef(false);
 
   useEffect(() => {
     draftListingIdRef.current = null;
     submittedRef.current = false;
     submitLockRef.current = false;
+    rewardEarnedForDraftRef.current = false;
   }, [editingListing?.id]);
+
+  useEffect(() => {
+    if (step !== 'preview' || !isNativeAndroidRewardedSupported()) return;
+    void preloadNativeAndroidRewardedAd();
+  }, [step]);
 
   useEffect(() => {
     return () => {
@@ -585,6 +605,46 @@ export const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
     }
 
     submitLockRef.current = true;
+    setRewardedAdNotice(null);
+
+    if (isNativeAndroidRewardedSupported() && !rewardEarnedForDraftRef.current) {
+      setRewardedAdBusy(true);
+      let adResult: Awaited<ReturnType<typeof showNativeAndroidRewardedAd>>;
+      try {
+        adResult = await showNativeAndroidRewardedAd();
+      } finally {
+        setRewardedAdBusy(false);
+      }
+
+      if (adResult.outcome === 'busy') {
+        submitLockRef.current = false;
+        return;
+      }
+
+      if (adResult.outcome === 'cancelled') {
+        submitLockRef.current = false;
+        setRewardedAdNotice({
+          title: 'Reklam Tamamlanmadı',
+          message:
+            'İlanınızı yayınlayabilmek için ödüllü reklamı sonuna kadar izlemeniz gerekir. Girdiğiniz bilgiler ve fotoğraflar korundu; tekrar deneyebilirsiniz.',
+          isError: false,
+        });
+        return;
+      }
+
+      if (adResult.outcome === 'error') {
+        submitLockRef.current = false;
+        setRewardedAdNotice({
+          title: 'Reklam Yüklenemedi',
+          message: adResult.message,
+          isError: true,
+        });
+        return;
+      }
+
+      rewardEarnedForDraftRef.current = true;
+    }
+
     setSubmitting(true);
 
     try {
@@ -841,7 +901,14 @@ export const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
 
   return renderBackgroundShell(
     <>
-      {renderHeader(() => (step === 'preview' ? setStep('form') : onBack()))}
+      {renderHeader(() => {
+        if (rewardedAdBusy || submitting) return;
+        if (step === 'preview') {
+          setStep('form');
+        } else {
+          onBack();
+        }
+      })}
 
       <main className="px-3 sm:px-4 pt-1 pb-4">
         {editingListing?.status === 'rejected' && editingListing.rejectionReason && (
@@ -1278,25 +1345,89 @@ export const CreateListingScreen: React.FC<CreateListingScreenProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                disabled={submitting}
+                disabled={submitting || rewardedAdBusy}
                 onClick={() => setStep('form')}
-                className="min-h-[48px] rounded-full border border-[#22D3EE]/55 bg-[#06294B]/85 hover:bg-[#0B3966] text-white text-sm font-semibold transition-all"
+                className="min-h-[48px] rounded-full border border-[#22D3EE]/55 bg-[#06294B]/85 hover:bg-[#0B3966] disabled:opacity-60 text-white text-sm font-semibold transition-all"
               >
                 Düzenlemeye Dön
               </button>
               <button
                 type="button"
-                disabled={submitting}
-                onClick={handleSubmitForReview}
+                disabled={submitting || rewardedAdBusy}
+                onClick={() => void handleSubmitForReview()}
                 className="min-h-[48px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] hover:brightness-105 disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(249,115,22,0.45)] transition-all"
               >
                 <Send className="w-4 h-4" />
-                {submitting ? 'Gönderiliyor...' : 'İncelemeye Gönder'}
+                {rewardedAdBusy
+                  ? 'Reklam Hazırlanıyor...'
+                  : submitting
+                  ? 'Gönderiliyor...'
+                  : 'İncelemeye Gönder'}
               </button>
             </div>
           </div>
         )}
       </main>
+
+      {rewardedAdBusy && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="rounded-2xl bg-[#042143] border border-[#22D3EE]/60 shadow-[0_14px_36px_rgba(0,0,0,0.6)] px-5 py-4 flex items-center gap-3 text-white">
+            <Loader2 className="w-5 h-5 text-[#22D3EE] animate-spin shrink-0" />
+            <span className="text-sm font-semibold">Ödüllü reklam hazırlanıyor...</span>
+          </div>
+        </div>
+      )}
+
+      {rewardedAdNotice && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="create-rewarded-ad-notice-title"
+            className="w-full max-w-sm rounded-[22px] bg-[#042143] border border-[#22D3EE]/60 shadow-[0_16px_42px_rgba(0,0,0,0.65)] p-5 space-y-4 text-white"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle
+                  className={`w-5 h-5 shrink-0 ${
+                    rewardedAdNotice.isError ? 'text-red-400' : 'text-[#FBBF24]'
+                  }`}
+                />
+                <h2
+                  id="create-rewarded-ad-notice-title"
+                  className="font-display text-base font-bold text-white"
+                >
+                  {rewardedAdNotice.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Kapat"
+                onClick={() => setRewardedAdNotice(null)}
+                className="w-8 h-8 rounded-full bg-[#062B52] border border-[#22D3EE]/40 flex items-center justify-center text-white/80 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+              {rewardedAdNotice.message}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setRewardedAdNotice(null)}
+              className="w-full min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all"
+            >
+              Tamam
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 };

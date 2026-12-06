@@ -1,5 +1,5 @@
-import { r as WebPlugin } from "./index-C-vhuLU6.js";
-import { AdmobConsentStatus } from "./esm-BePUMTws.js";
+import { r as WebPlugin } from "./index-B1LRFvi0.js";
+import { AdmobConsentStatus } from "./esm-BONHUUr6.js";
 // node_modules/@capacitor-community/admob/dist/esm/consent/privacy-options-requirement-status.enum.js
 /**
 *  For more information:

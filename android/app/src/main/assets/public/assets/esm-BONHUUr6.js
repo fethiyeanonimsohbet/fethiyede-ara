@@ -1,5 +1,5 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-Cpv8k2pm.js","assets/index-C-vhuLU6.js","assets/index-DkCYqY7v.css"])))=>i.map(i=>d[i]);
-import { i as registerPlugin, n as Capacitor, t as __vitePreload } from "./index-C-vhuLU6.js";
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-D0Q2Oo4K.js","assets/index-B1LRFvi0.js","assets/index-DkCYqY7v.css"])))=>i.map(i=>d[i]);
+import { i as registerPlugin, n as Capacitor, t as __vitePreload } from "./index-B1LRFvi0.js";
 // node_modules/@webview-native-ui/engine/dist/dom/geometry.js
 function* projectionAncestors(element) {
 	let current = element;
@@ -1102,7 +1102,7 @@ var NativeAdPluginEvents;
 	NativeAdPluginEvents["AdPaid"] = "nativeAdPaid";
 })(NativeAdPluginEvents || (NativeAdPluginEvents = {}));
 // node_modules/@capacitor-community/admob/dist/esm/index.js
-var nativeAdBridge = registerPlugin("AdMob", { web: () => __vitePreload(() => import("./web-Cpv8k2pm.js").then((m) => new m.AdMobWeb()), __vite__mapDeps([0,1,2])) });
+var nativeAdBridge = registerPlugin("AdMob", { web: () => __vitePreload(() => import("./web-D0Q2Oo4K.js").then((m) => new m.AdMobWeb()), __vite__mapDeps([0,1,2])) });
 var AdMob = nativeAdBridge;
 configureNativeAdBridge(nativeAdBridge);
 export { AdMob, AdValuePrecision, AdmobConsentDebugGeography, AdmobConsentStatus, AppOpenAdPluginEvents, BannerAdPluginEvents, BannerAdPosition, BannerAdSize, InterstitialAdPluginEvents, MaxAdContentRating, NativeAdFeed, NativeAdPluginEvents, NativeAdTemplate, RewardAdPluginEvents, RewardInterstitialAdPluginEvents };

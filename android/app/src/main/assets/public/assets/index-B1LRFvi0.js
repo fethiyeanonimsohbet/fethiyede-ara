@@ -54432,7 +54432,7 @@ function updateHeight(nextHeight) {
 }
 async function getAdMobModule$1() {
 	if (!isNativeAndroidAdMobSupported()) return null;
-	if (!admobModulePromise$1) admobModulePromise$1 = __vitePreload(() => import("./esm-BePUMTws.js"), []);
+	if (!admobModulePromise$1) admobModulePromise$1 = __vitePreload(() => import("./esm-BONHUUr6.js"), []);
 	return admobModulePromise$1;
 }
 async function ensureInitialized(AdMob, events) {
@@ -54560,7 +54560,7 @@ var activePreparePromise = null;
 var flowInProgress = false;
 async function getAdMobModule() {
 	if (!isNativeAndroidRewardedSupported()) return null;
-	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-BePUMTws.js"), []);
+	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-BONHUUr6.js"), []);
 	return admobModulePromise;
 }
 async function ensureRewardedInitialized(AdMob) {
@@ -58632,15 +58632,23 @@ var CreateListingScreen = ({ currentUid, currentUsername, editingListing, unread
 	const [confirmedRules, setConfirmedRules] = (0, import_react.useState)(false);
 	const [error, setError] = (0, import_react.useState)("");
 	const [submitting, setSubmitting] = (0, import_react.useState)(false);
+	const [rewardedAdBusy, setRewardedAdBusy] = (0, import_react.useState)(false);
+	const [rewardedAdNotice, setRewardedAdNotice] = (0, import_react.useState)(null);
 	const createdBlobUrlsRef = (0, import_react.useRef)([]);
 	const submitLockRef = (0, import_react.useRef)(false);
 	const submittedRef = (0, import_react.useRef)(false);
 	const draftListingIdRef = (0, import_react.useRef)(null);
+	const rewardEarnedForDraftRef = (0, import_react.useRef)(false);
 	(0, import_react.useEffect)(() => {
 		draftListingIdRef.current = null;
 		submittedRef.current = false;
 		submitLockRef.current = false;
+		rewardEarnedForDraftRef.current = false;
 	}, [editingListing?.id]);
+	(0, import_react.useEffect)(() => {
+		if (step !== "preview" || !isNativeAndroidRewardedSupported()) return;
+		preloadNativeAndroidRewardedAd();
+	}, [step]);
 	(0, import_react.useEffect)(() => {
 		return () => {
 			for (const url of createdBlobUrlsRef.current) URL.revokeObjectURL(url);
@@ -58787,6 +58795,39 @@ var CreateListingScreen = ({ currentUid, currentUsername, editingListing, unread
 			return;
 		}
 		submitLockRef.current = true;
+		setRewardedAdNotice(null);
+		if (isNativeAndroidRewardedSupported() && !rewardEarnedForDraftRef.current) {
+			setRewardedAdBusy(true);
+			let adResult;
+			try {
+				adResult = await showNativeAndroidRewardedAd();
+			} finally {
+				setRewardedAdBusy(false);
+			}
+			if (adResult.outcome === "busy") {
+				submitLockRef.current = false;
+				return;
+			}
+			if (adResult.outcome === "cancelled") {
+				submitLockRef.current = false;
+				setRewardedAdNotice({
+					title: "Reklam Tamamlanmadı",
+					message: "İlanınızı yayınlayabilmek için ödüllü reklamı sonuna kadar izlemeniz gerekir. Girdiğiniz bilgiler ve fotoğraflar korundu; tekrar deneyebilirsiniz.",
+					isError: false
+				});
+				return;
+			}
+			if (adResult.outcome === "error") {
+				submitLockRef.current = false;
+				setRewardedAdNotice({
+					title: "Reklam Yüklenemedi",
+					message: adResult.message,
+					isError: true
+				});
+				return;
+			}
+			rewardEarnedForDraftRef.current = true;
+		}
 		setSubmitting(true);
 		try {
 			const uploadedUrls = [];
@@ -59057,413 +59098,470 @@ var CreateListingScreen = ({ currentUid, currentUsername, editingListing, unread
 			]
 		})
 	})] }));
-	return renderBackgroundShell(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [renderHeader(() => step === "preview" ? setStep("form") : onBack()), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
-		className: "px-3 sm:px-4 pt-1 pb-4",
-		children: [
-			editingListing?.status === "rejected" && editingListing.rejectionReason && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mb-3 p-3.5 rounded-2xl bg-red-950/70 border border-red-400/50 text-xs sm:text-sm text-red-100",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-						className: "text-red-300",
-						children: "Önceki Ret Nedeni:"
-					}),
-					" ",
-					editingListing.rejectionReason
-				]
-			}),
-			error && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				role: "alert",
-				className: "mb-3 p-3.5 rounded-2xl bg-red-950/80 border border-red-400/60 flex items-start gap-2.5 text-xs sm:text-sm text-red-100 shadow-[0_0_14px_rgba(239,68,68,0.25)]",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "w-5 h-5 shrink-0 mt-0.5 text-red-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: error })]
-			}),
-			step === "form" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-				onSubmit: handleGoToPreview,
-				noValidate: true,
-				className: "rounded-[22px] bg-gradient-to-b from-[#062B52]/95 via-[#032043]/98 to-[#021936]/98 border border-[#22D3EE]/60 shadow-[0_0_24px_rgba(34,211,238,0.16),0_12px_32px_rgba(0,0,0,0.45)] overflow-hidden",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "px-4 pt-4 pb-3.5 border-b border-[#22D3EE]/35 bg-gradient-to-r from-[#09345E]/70 via-[#06294D]/65 to-[#042142]/70",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-start gap-3",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								"aria-hidden": "true",
-								className: "mt-0.5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-[#FFAE19] via-[#F97316] to-[#EA580C] border-2 border-[#FED7AA]/75 shadow-[0_0_16px_rgba(249,115,22,0.65)] flex items-center justify-center text-white shrink-0",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-6 h-6 stroke-[2.6]" })
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "min-w-0",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-									className: "font-display text-[21px] sm:text-[23px] font-bold text-white leading-tight tracking-tight",
-									children: editingListing ? "İlanı Düzenle" : "Yeni İlan Ver"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "mt-1 text-[12px] sm:text-[13px] text-white/85 leading-snug",
-									children: "Eşyanızı kolayca ilan verin, Fethiye ve çevresindeki alıcılarla buluşturun."
-								})]
-							})]
-						})
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "px-3.5 sm:px-4 divide-y divide-[#22D3EE]/20",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-center gap-2 sm:gap-3",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-									htmlFor: "listing-title",
-									className: "flex items-center gap-2 text-[13.5px] font-bold text-white",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CreditCard, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["İlan Başlığı ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[#F97316]",
-										children: "*"
-									})] })]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									id: "listing-title",
-									type: "text",
-									required: true,
-									maxLength: 100,
-									value: title,
-									onChange: (e) => setTitle(e.target.value),
-									placeholder: "İlan başlığını girin (örn. Dağ Bisikleti, Koltuk Takımı vb.)",
-									className: "w-full min-h-[44px] px-3.5 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 text-[13px] sm:text-sm text-white placeholder:text-white/55 focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all"
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-start gap-2 sm:gap-3",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-									htmlFor: "listing-category",
-									className: "flex items-center gap-2 text-[13.5px] font-bold text-white sm:pt-2.5",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(List, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Kategori ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[#F97316]",
-										children: "*"
-									})] })]
+	return renderBackgroundShell(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		renderHeader(() => {
+			if (rewardedAdBusy || submitting) return;
+			if (step === "preview") setStep("form");
+			else onBack();
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
+			className: "px-3 sm:px-4 pt-1 pb-4",
+			children: [
+				editingListing?.status === "rejected" && editingListing.rejectionReason && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mb-3 p-3.5 rounded-2xl bg-red-950/70 border border-red-400/50 text-xs sm:text-sm text-red-100",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+							className: "text-red-300",
+							children: "Önceki Ret Nedeni:"
+						}),
+						" ",
+						editingListing.rejectionReason
+					]
+				}),
+				error && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					role: "alert",
+					className: "mb-3 p-3.5 rounded-2xl bg-red-950/80 border border-red-400/60 flex items-start gap-2.5 text-xs sm:text-sm text-red-100 shadow-[0_0_14px_rgba(239,68,68,0.25)]",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "w-5 h-5 shrink-0 mt-0.5 text-red-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: error })]
+				}),
+				step === "form" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+					onSubmit: handleGoToPreview,
+					noValidate: true,
+					className: "rounded-[22px] bg-gradient-to-b from-[#062B52]/95 via-[#032043]/98 to-[#021936]/98 border border-[#22D3EE]/60 shadow-[0_0_24px_rgba(34,211,238,0.16),0_12px_32px_rgba(0,0,0,0.45)] overflow-hidden",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "px-4 pt-4 pb-3.5 border-b border-[#22D3EE]/35 bg-gradient-to-r from-[#09345E]/70 via-[#06294D]/65 to-[#042142]/70",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-start gap-3",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									"aria-hidden": "true",
+									className: "mt-0.5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-[#FFAE19] via-[#F97316] to-[#EA580C] border-2 border-[#FED7AA]/75 shadow-[0_0_16px_rgba(249,115,22,0.65)] flex items-center justify-center text-white shrink-0",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-6 h-6 stroke-[2.6]" })
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "space-y-2",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "relative",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-											id: "listing-category",
-											value: mainCategoryKey,
-											onChange: (e) => handleMainCategoryChange(e.target.value),
-											className: "w-full min-h-[44px] pl-3.5 pr-9 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 text-[13px] sm:text-sm text-white appearance-none focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "",
-												className: "bg-[#041E3E] text-white/70",
-												children: "Kategori Seçin"
-											}), APPROVED_CATEGORIES.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: c.key,
-												className: "bg-[#041E3E] text-white",
-												children: c.label
-											}, c.key))]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-4 h-4 text-white/80 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" })]
-									}), selectedCategoryNode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "relative",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-											id: "listing-subcategory",
-											"aria-label": "Alt Kategori",
-											value: subCategory,
-											onChange: (e) => setSubCategory(e.target.value),
-											className: "w-full min-h-[44px] pl-3.5 pr-9 rounded-xl bg-[#092748]/85 border border-[#22D3EE]/45 text-[13px] sm:text-sm text-white appearance-none focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "",
-												className: "bg-[#041E3E] text-white/70",
-												children: "Alt Kategori Seçin"
-											}), selectedCategoryNode.subcategories.map((sub) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: sub,
-												className: "bg-[#041E3E] text-white",
-												children: sub
-											}, sub))]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-4 h-4 text-white/80 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" })]
+									className: "min-w-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+										className: "font-display text-[21px] sm:text-[23px] font-bold text-white leading-tight tracking-tight",
+										children: editingListing ? "İlanı Düzenle" : "Yeni İlan Ver"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "mt-1 text-[12px] sm:text-[13px] text-white/85 leading-snug",
+										children: "Eşyanızı kolayca ilan verin, Fethiye ve çevresindeki alıcılarla buluşturun."
 									})]
 								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-center gap-2 sm:gap-3",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-									htmlFor: "listing-price",
-									className: "flex items-center gap-2 text-[13.5px] font-bold text-white",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Fiyat ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[#F97316]",
-										children: "*"
-									})] })]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									id: "listing-price",
-									type: "number",
-									inputMode: "numeric",
-									required: true,
-									min: "0",
-									step: "1",
-									value: priceStr,
-									onChange: (e) => setPriceStr(e.target.value),
-									placeholder: "Fiyat girin (₺)",
-									className: "w-full min-h-[44px] px-3.5 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 text-[13px] sm:text-sm text-white tabular-nums placeholder:text-white/55 focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all"
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-center gap-2 sm:gap-3",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-									htmlFor: "listing-district",
-									className: "flex items-center gap-2 text-[13.5px] font-bold text-white",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapPin, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Konum ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[#F97316]",
-										children: "*"
-									})] })]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "grid grid-cols-2 gap-2",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "relative",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-											id: "listing-district",
-											"aria-label": "İlçe Seçin",
-											value: district,
-											onChange: (e) => handleDistrictChange(e.target.value),
-											className: "w-full min-h-[44px] pl-3 pr-8 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 text-[13px] sm:text-sm text-white appearance-none focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "",
-												className: "bg-[#041E3E] text-white/70",
-												children: "İlçe Seçin"
-											}), DISTRICT_NEIGHBORHOODS.map((group) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: group.district,
-												className: "bg-[#041E3E] text-white",
-												children: group.district
-											}, group.district))]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-4 h-4 text-white/80 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" })]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "relative",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-											id: "listing-neighborhood",
-											"aria-label": "Mahalle Seçin",
-											disabled: !district,
-											value: neighborhood,
-											onChange: (e) => setNeighborhood(e.target.value),
-											className: "w-full min-h-[44px] pl-3 pr-8 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 disabled:opacity-60 text-[13px] sm:text-sm text-white appearance-none focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "",
-												className: "bg-[#041E3E] text-white/70",
-												children: "Mahalle Seçin"
-											}), availableNeighborhoods.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: item,
-												className: "bg-[#041E3E] text-white",
-												children: item
-											}, item))]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-4 h-4 text-white/80 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" })]
-									})]
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-start gap-2 sm:gap-3",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-									htmlFor: "listing-description",
-									className: "flex items-center gap-2 text-[13.5px] font-bold text-white sm:pt-2",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Açıklama ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[#F97316]",
-										children: "*"
-									})] })]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 focus-within:border-[#22D3EE] focus-within:ring-2 focus-within:ring-[#22D3EE]/30 transition-all overflow-hidden",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
-										id: "listing-description",
+							})
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "px-3.5 sm:px-4 divide-y divide-[#22D3EE]/20",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-center gap-2 sm:gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										htmlFor: "listing-title",
+										className: "flex items-center gap-2 text-[13.5px] font-bold text-white",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CreditCard, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["İlan Başlığı ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[#F97316]",
+											children: "*"
+										})] })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										id: "listing-title",
+										type: "text",
 										required: true,
-										rows: 4,
-										maxLength: 1e3,
-										value: description,
-										onChange: (e) => setDescription(e.target.value.slice(0, 1e3)),
-										placeholder: "Ürünle ilgili detayları yazın... (özellikler, durumu, kullanım süresi vb.)",
-										className: "w-full px-3.5 pt-2.5 pb-1 bg-transparent text-[13px] sm:text-sm text-white placeholder:text-white/55 leading-relaxed resize-none focus:outline-none"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "px-3 pb-2 text-right text-[11.5px] text-white/75 tabular-nums",
-										children: [description.length, " / 1000"]
+										maxLength: 100,
+										value: title,
+										onChange: (e) => setTitle(e.target.value),
+										placeholder: "İlan başlığını girin (örn. Dağ Bisikleti, Koltuk Takımı vb.)",
+										className: "w-full min-h-[44px] px-3.5 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 text-[13px] sm:text-sm text-white placeholder:text-white/55 focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all"
 									})]
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "py-3.5 space-y-3",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex items-center justify-between gap-2 flex-wrap",
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-start gap-2 sm:gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										htmlFor: "listing-category",
+										className: "flex items-center gap-2 text-[13.5px] font-bold text-white sm:pt-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(List, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Kategori ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[#F97316]",
+											children: "*"
+										})] })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "space-y-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "relative",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												id: "listing-category",
+												value: mainCategoryKey,
+												onChange: (e) => handleMainCategoryChange(e.target.value),
+												className: "w-full min-h-[44px] pl-3.5 pr-9 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 text-[13px] sm:text-sm text-white appearance-none focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "",
+													className: "bg-[#041E3E] text-white/70",
+													children: "Kategori Seçin"
+												}), APPROVED_CATEGORIES.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: c.key,
+													className: "bg-[#041E3E] text-white",
+													children: c.label
+												}, c.key))]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-4 h-4 text-white/80 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" })]
+										}), selectedCategoryNode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "relative",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												id: "listing-subcategory",
+												"aria-label": "Alt Kategori",
+												value: subCategory,
+												onChange: (e) => setSubCategory(e.target.value),
+												className: "w-full min-h-[44px] pl-3.5 pr-9 rounded-xl bg-[#092748]/85 border border-[#22D3EE]/45 text-[13px] sm:text-sm text-white appearance-none focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "",
+													className: "bg-[#041E3E] text-white/70",
+													children: "Alt Kategori Seçin"
+												}), selectedCategoryNode.subcategories.map((sub) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: sub,
+													className: "bg-[#041E3E] text-white",
+													children: sub
+												}, sub))]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-4 h-4 text-white/80 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" })]
+										})]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-center gap-2 sm:gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										htmlFor: "listing-price",
+										className: "flex items-center gap-2 text-[13.5px] font-bold text-white",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Fiyat ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[#F97316]",
+											children: "*"
+										})] })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										id: "listing-price",
+										type: "number",
+										inputMode: "numeric",
+										required: true,
+										min: "0",
+										step: "1",
+										value: priceStr,
+										onChange: (e) => setPriceStr(e.target.value),
+										placeholder: "Fiyat girin (₺)",
+										className: "w-full min-h-[44px] px-3.5 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 text-[13px] sm:text-sm text-white tabular-nums placeholder:text-white/55 focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-center gap-2 sm:gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										htmlFor: "listing-district",
+										className: "flex items-center gap-2 text-[13.5px] font-bold text-white",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapPin, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Konum ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[#F97316]",
+											children: "*"
+										})] })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "grid grid-cols-2 gap-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "relative",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												id: "listing-district",
+												"aria-label": "İlçe Seçin",
+												value: district,
+												onChange: (e) => handleDistrictChange(e.target.value),
+												className: "w-full min-h-[44px] pl-3 pr-8 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 text-[13px] sm:text-sm text-white appearance-none focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "",
+													className: "bg-[#041E3E] text-white/70",
+													children: "İlçe Seçin"
+												}), DISTRICT_NEIGHBORHOODS.map((group) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: group.district,
+													className: "bg-[#041E3E] text-white",
+													children: group.district
+												}, group.district))]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-4 h-4 text-white/80 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" })]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "relative",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												id: "listing-neighborhood",
+												"aria-label": "Mahalle Seçin",
+												disabled: !district,
+												value: neighborhood,
+												onChange: (e) => setNeighborhood(e.target.value),
+												className: "w-full min-h-[44px] pl-3 pr-8 rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 disabled:opacity-60 text-[13px] sm:text-sm text-white appearance-none focus:outline-none focus:border-[#22D3EE] focus:ring-2 focus:ring-[#22D3EE]/30 transition-all",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "",
+													className: "bg-[#041E3E] text-white/70",
+													children: "Mahalle Seçin"
+												}), availableNeighborhoods.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: item,
+													className: "bg-[#041E3E] text-white",
+													children: item
+												}, item))]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-4 h-4 text-white/80 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" })]
+										})]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "py-3 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-start gap-2 sm:gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										htmlFor: "listing-description",
+										className: "flex items-center gap-2 text-[13.5px] font-bold text-white sm:pt-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Açıklama ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[#F97316]",
+											children: "*"
+										})] })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "rounded-xl bg-[#0D3258]/80 border border-[#22D3EE]/55 focus-within:border-[#22D3EE] focus-within:ring-2 focus-within:ring-[#22D3EE]/30 transition-all overflow-hidden",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+											id: "listing-description",
+											required: true,
+											rows: 4,
+											maxLength: 1e3,
+											value: description,
+											onChange: (e) => setDescription(e.target.value.slice(0, 1e3)),
+											placeholder: "Ürünle ilgili detayları yazın... (özellikler, durumu, kullanım süresi vb.)",
+											className: "w-full px-3.5 pt-2.5 pb-1 bg-transparent text-[13px] sm:text-sm text-white placeholder:text-white/55 leading-relaxed resize-none focus:outline-none"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "px-3 pb-2 text-right text-[11.5px] text-white/75 tabular-nums",
+											children: [description.length, " / 1000"]
+										})]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "py-3.5 space-y-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center justify-between gap-2 flex-wrap",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex items-center gap-2 text-[13.5px] font-bold text-white",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İlan Fotoğrafları" })]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[11.5px] sm:text-xs text-white/85",
+											children: "En fazla 5 fotoğraf ekleyebilirsiniz."
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex flex-wrap gap-2.5",
+										children: [images.length < 5 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+											className: "w-[126px] h-[112px] rounded-2xl border-2 border-dashed border-[#22D3EE]/70 hover:border-[#22D3EE] bg-[#062445]/75 hover:bg-[#0A3059]/85 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors shadow-[0_0_12px_rgba(34,211,238,0.12)]",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CameraPlusIcon, {}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "text-[13px] font-semibold text-white",
+													children: "Fotoğraf Ekle"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+													type: "file",
+													accept: "image/*",
+													multiple: true,
+													onChange: handleSelectFiles,
+													className: "hidden"
+												})
+											]
+										}), images.map((img, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "relative w-[108px] h-[112px] rounded-2xl overflow-hidden border border-[#22D3EE]/55 bg-[#062445]",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+												src: img.previewUrl,
+												alt: `Seçilen ilan fotoğrafı ${idx + 1}`,
+												referrerPolicy: "no-referrer",
+												className: "w-full h-full object-cover"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												"aria-label": "Fotoğrafı kaldır",
+												onClick: () => removeImage(img.id),
+												className: "absolute top-1.5 right-1.5 w-8 h-8 rounded-lg bg-[#011835]/85 border border-white/25 text-white flex items-center justify-center hover:bg-red-600 transition-colors",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "w-4 h-4" })
+											})]
+										}, img.id))]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "py-3.5 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-center gap-2.5 sm:gap-3",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex items-center gap-2 text-[13.5px] font-bold text-white",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İlan Fotoğrafları" })]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[11.5px] sm:text-xs text-white/85",
-										children: "En fazla 5 fotoğraf ekleyebilirsiniz."
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Box, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["İlan Durumu ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[#F97316]",
+											children: "*"
+										})] })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "grid grid-cols-2 gap-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											"aria-pressed": condition === "second_hand",
+											onClick: () => setCondition("second_hand"),
+											className: `min-h-[44px] px-3 rounded-full border flex items-center gap-2.5 text-[13px] font-semibold transition-all ${condition === "second_hand" ? "bg-gradient-to-r from-[#0B5A7A] to-[#084461] border-[#22D3EE] text-white shadow-[0_0_12px_rgba(34,211,238,0.35)]" : "bg-[#062445]/85 border-[#22D3EE]/45 text-white/85 hover:border-[#22D3EE]/75"}`,
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: `w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${condition === "second_hand" ? "bg-[#22D3EE] text-white shadow-[0_0_8px_rgba(34,211,238,0.7)]" : "border-2 border-white/80 bg-transparent"}`,
+												children: condition === "second_hand" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-3.5 h-3.5 stroke-[3]" })
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İkinci El" })]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											"aria-pressed": condition === "new",
+											onClick: () => setCondition("new"),
+											className: `min-h-[44px] px-3 rounded-full border flex items-center gap-2.5 text-[13px] font-semibold transition-all ${condition === "new" ? "bg-gradient-to-r from-[#0B5A7A] to-[#084461] border-[#22D3EE] text-white shadow-[0_0_12px_rgba(34,211,238,0.35)]" : "bg-[#062445]/85 border-[#22D3EE]/45 text-white/85 hover:border-[#22D3EE]/75"}`,
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: `w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${condition === "new" ? "bg-[#22D3EE] text-white shadow-[0_0_8px_rgba(34,211,238,0.7)]" : "border-2 border-white/80 bg-transparent"}`,
+												children: condition === "new" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-3.5 h-3.5 stroke-[3]" })
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Sıfır" })]
+										})]
 									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex flex-wrap gap-2.5",
-									children: [images.length < 5 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-										className: "w-[126px] h-[112px] rounded-2xl border-2 border-dashed border-[#22D3EE]/70 hover:border-[#22D3EE] bg-[#062445]/75 hover:bg-[#0A3059]/85 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors shadow-[0_0_12px_rgba(34,211,238,0.12)]",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CameraPlusIcon, {}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[13px] font-semibold text-white",
-												children: "Fotoğraf Ekle"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-												type: "file",
-												accept: "image/*",
-												multiple: true,
-												onChange: handleSelectFiles,
-												className: "hidden"
-											})
-										]
-									}), images.map((img, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "relative w-[108px] h-[112px] rounded-2xl overflow-hidden border border-[#22D3EE]/55 bg-[#062445]",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "px-4 pt-2 pb-5",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "submit",
+								className: "w-full min-h-[52px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] hover:brightness-105 active:scale-[0.99] text-white font-display font-bold text-base sm:text-lg flex items-center justify-center gap-2.5 shadow-[0_6px_22px_rgba(249,115,22,0.5)] transition-all",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-6 h-6 stroke-[2.8]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İlanı Yayınla" })]
+							})
+						})
+					]
+				}),
+				step === "preview" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "space-y-4",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "rounded-[22px] bg-gradient-to-b from-[#062B52]/95 to-[#021936]/98 border border-[#22D3EE]/60 shadow-[0_0_24px_rgba(34,211,238,0.16)] overflow-hidden",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "px-4 py-3 border-b border-[#22D3EE]/30 flex items-center justify-between",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+										className: "font-display text-lg font-bold text-white",
+										children: "İlan Önizleme"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "px-2.5 py-0.5 rounded-full bg-[#22D3EE]/15 border border-[#22D3EE]/45 text-[11px] font-semibold text-[#67E8F9]",
+										children: "Yönetici Onayı Bekleyecek"
+									})]
+								}),
+								images.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "grid grid-cols-3 sm:grid-cols-5 gap-2 p-3 bg-[#021733]",
+									children: images.map((img, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "aspect-square rounded-xl overflow-hidden border border-[#22D3EE]/40",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
 											src: img.previewUrl,
-											alt: `Seçilen ilan fotoğrafı ${idx + 1}`,
+											alt: `Önizleme ${idx + 1}`,
 											referrerPolicy: "no-referrer",
 											className: "w-full h-full object-cover"
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-											type: "button",
-											"aria-label": "Fotoğrafı kaldır",
-											onClick: () => removeImage(img.id),
-											className: "absolute top-1.5 right-1.5 w-8 h-8 rounded-lg bg-[#011835]/85 border border-white/25 text-white flex items-center justify-center hover:bg-red-600 transition-colors",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "w-4 h-4" })
-										})]
-									}, img.id))]
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "py-3.5 grid grid-cols-1 sm:grid-cols-[136px_1fr] md:grid-cols-[152px_1fr] items-center gap-2.5 sm:gap-3",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex items-center gap-2 text-[13.5px] font-bold text-white",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Box, { className: "w-4 h-4 text-[#22D3EE] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["İlan Durumu ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[#F97316]",
-										children: "*"
-									})] })]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "grid grid-cols-2 gap-2.5",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										"aria-pressed": condition === "second_hand",
-										onClick: () => setCondition("second_hand"),
-										className: `min-h-[44px] px-3 rounded-full border flex items-center gap-2.5 text-[13px] font-semibold transition-all ${condition === "second_hand" ? "bg-gradient-to-r from-[#0B5A7A] to-[#084461] border-[#22D3EE] text-white shadow-[0_0_12px_rgba(34,211,238,0.35)]" : "bg-[#062445]/85 border-[#22D3EE]/45 text-white/85 hover:border-[#22D3EE]/75"}`,
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: `w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${condition === "second_hand" ? "bg-[#22D3EE] text-white shadow-[0_0_8px_rgba(34,211,238,0.7)]" : "border-2 border-white/80 bg-transparent"}`,
-											children: condition === "second_hand" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-3.5 h-3.5 stroke-[3]" })
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İkinci El" })]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										"aria-pressed": condition === "new",
-										onClick: () => setCondition("new"),
-										className: `min-h-[44px] px-3 rounded-full border flex items-center gap-2.5 text-[13px] font-semibold transition-all ${condition === "new" ? "bg-gradient-to-r from-[#0B5A7A] to-[#084461] border-[#22D3EE] text-white shadow-[0_0_12px_rgba(34,211,238,0.35)]" : "bg-[#062445]/85 border-[#22D3EE]/45 text-white/85 hover:border-[#22D3EE]/75"}`,
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: `w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${condition === "new" ? "bg-[#22D3EE] text-white shadow-[0_0_8px_rgba(34,211,238,0.7)]" : "border-2 border-white/80 bg-transparent"}`,
-											children: condition === "new" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-3.5 h-3.5 stroke-[3]" })
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Sıfır" })]
-									})]
-								})]
-							})
-						]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "px-4 pt-2 pb-5",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "submit",
-							className: "w-full min-h-[52px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] hover:brightness-105 active:scale-[0.99] text-white font-display font-bold text-base sm:text-lg flex items-center justify-center gap-2.5 shadow-[0_6px_22px_rgba(249,115,22,0.5)] transition-all",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-6 h-6 stroke-[2.8]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "İlanı Yayınla" })]
+										})
+									}, img.id))
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-4 space-y-2.5",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "font-display text-2xl font-extrabold text-[#FBBF24] tabular-nums",
+											children: formatPriceTRY(Number(priceStr || 0))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+											className: "font-display text-lg font-bold text-white",
+											children: title
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-white/80",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: district && neighborhood ? `${district} / ${neighborhood}` : resolvedFirestoreLocation }),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													"aria-hidden": "true",
+													children: "·"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: selectedCategoryNode ? subCategory ? `${selectedCategoryNode.label} / ${subCategory}` : selectedCategoryNode.label : "" }),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													"aria-hidden": "true",
+													children: "·"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: condition === "new" ? "Sıfır" : "İkinci El" }),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													"aria-hidden": "true",
+													children: "·"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+													className: "text-[#22D3EE]",
+													children: ["@", currentUsername]
+												})
+											]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "text-sm text-white/90 pt-2 border-t border-[#22D3EE]/20 whitespace-pre-line leading-relaxed",
+											children: description
+										})
+									]
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+							className: "rounded-2xl bg-[#052345]/90 border border-[#22D3EE]/45 p-4 flex items-start gap-3 cursor-pointer",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "checkbox",
+								checked: confirmedRules,
+								onChange: (e) => setConfirmedRules(e.target.checked),
+								className: "w-5 h-5 mt-0.5 rounded accent-[#22D3EE] shrink-0"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "text-xs sm:text-[13px] text-white/90 leading-relaxed",
+								children: "İlan bilgilerimi önizledim ve doğruluğunu onaylıyorum. Yönetici onayından sonra ilanımın herkes tarafından görüntülenebileceğini kabul ediyorum."
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "grid grid-cols-2 gap-3",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								disabled: submitting || rewardedAdBusy,
+								onClick: () => setStep("form"),
+								className: "min-h-[48px] rounded-full border border-[#22D3EE]/55 bg-[#06294B]/85 hover:bg-[#0B3966] disabled:opacity-60 text-white text-sm font-semibold transition-all",
+								children: "Düzenlemeye Dön"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								disabled: submitting || rewardedAdBusy,
+								onClick: () => void handleSubmitForReview(),
+								className: "min-h-[48px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] hover:brightness-105 disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(249,115,22,0.45)] transition-all",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-4 h-4" }), rewardedAdBusy ? "Reklam Hazırlanıyor..." : submitting ? "Gönderiliyor..." : "İncelemeye Gönder"]
+							})]
 						})
-					})
-				]
-			}),
-			step === "preview" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "space-y-4",
+					]
+				})
+			]
+		}),
+		rewardedAdBusy && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			role: "status",
+			"aria-live": "polite",
+			className: "fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "rounded-2xl bg-[#042143] border border-[#22D3EE]/60 shadow-[0_14px_36px_rgba(0,0,0,0.6)] px-5 py-4 flex items-center gap-3 text-white",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "w-5 h-5 text-[#22D3EE] animate-spin shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "text-sm font-semibold",
+					children: "Ödüllü reklam hazırlanıyor..."
+				})]
+			})
+		}),
+		rewardedAdNotice && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				role: "alertdialog",
+				"aria-modal": "true",
+				"aria-labelledby": "create-rewarded-ad-notice-title",
+				className: "w-full max-w-sm rounded-[22px] bg-[#042143] border border-[#22D3EE]/60 shadow-[0_16px_42px_rgba(0,0,0,0.65)] p-5 space-y-4 text-white",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "rounded-[22px] bg-gradient-to-b from-[#062B52]/95 to-[#021936]/98 border border-[#22D3EE]/60 shadow-[0_0_24px_rgba(34,211,238,0.16)] overflow-hidden",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "px-4 py-3 border-b border-[#22D3EE]/30 flex items-center justify-between",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-									className: "font-display text-lg font-bold text-white",
-									children: "İlan Önizleme"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "px-2.5 py-0.5 rounded-full bg-[#22D3EE]/15 border border-[#22D3EE]/45 text-[11px] font-semibold text-[#67E8F9]",
-									children: "Yönetici Onayı Bekleyecek"
-								})]
-							}),
-							images.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "grid grid-cols-3 sm:grid-cols-5 gap-2 p-3 bg-[#021733]",
-								children: images.map((img, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "aspect-square rounded-xl overflow-hidden border border-[#22D3EE]/40",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-										src: img.previewUrl,
-										alt: `Önizleme ${idx + 1}`,
-										referrerPolicy: "no-referrer",
-										className: "w-full h-full object-cover"
-									})
-								}, img.id))
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "p-4 space-y-2.5",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "font-display text-2xl font-extrabold text-[#FBBF24] tabular-nums",
-										children: formatPriceTRY(Number(priceStr || 0))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-										className: "font-display text-lg font-bold text-white",
-										children: title
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-white/80",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: district && neighborhood ? `${district} / ${neighborhood}` : resolvedFirestoreLocation }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: selectedCategoryNode ? subCategory ? `${selectedCategoryNode.label} / ${subCategory}` : selectedCategoryNode.label : "" }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: condition === "new" ? "Sıfır" : "İkinci El" }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: "text-[#22D3EE]",
-												children: ["@", currentUsername]
-											})
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "text-sm text-white/90 pt-2 border-t border-[#22D3EE]/20 whitespace-pre-line leading-relaxed",
-										children: description
-									})
-								]
-							})
-						]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-						className: "rounded-2xl bg-[#052345]/90 border border-[#22D3EE]/45 p-4 flex items-start gap-3 cursor-pointer",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-							type: "checkbox",
-							checked: confirmedRules,
-							onChange: (e) => setConfirmedRules(e.target.checked),
-							className: "w-5 h-5 mt-0.5 rounded accent-[#22D3EE] shrink-0"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-xs sm:text-[13px] text-white/90 leading-relaxed",
-							children: "İlan bilgilerimi önizledim ve doğruluğunu onaylıyorum. Yönetici onayından sonra ilanımın herkes tarafından görüntülenebileceğini kabul ediyorum."
+						className: "flex items-start justify-between gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: `w-5 h-5 shrink-0 ${rewardedAdNotice.isError ? "text-red-400" : "text-[#FBBF24]"}` }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+								id: "create-rewarded-ad-notice-title",
+								className: "font-display text-base font-bold text-white",
+								children: rewardedAdNotice.title
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							"aria-label": "Kapat",
+							onClick: () => setRewardedAdNotice(null),
+							className: "w-8 h-8 rounded-full bg-[#062B52] border border-[#22D3EE]/40 flex items-center justify-center text-white/80 hover:text-white",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "grid grid-cols-2 gap-3",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							disabled: submitting,
-							onClick: () => setStep("form"),
-							className: "min-h-[48px] rounded-full border border-[#22D3EE]/55 bg-[#06294B]/85 hover:bg-[#0B3966] text-white text-sm font-semibold transition-all",
-							children: "Düzenlemeye Dön"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							disabled: submitting,
-							onClick: handleSubmitForReview,
-							className: "min-h-[48px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] hover:brightness-105 disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(249,115,22,0.45)] transition-all",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-4 h-4" }), submitting ? "Gönderiliyor..." : "İncelemeye Gönder"]
-						})]
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xs sm:text-sm text-white/85 leading-relaxed",
+						children: rewardedAdNotice.message
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: () => setRewardedAdNotice(null),
+						className: "w-full min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all",
+						children: "Tamam"
 					})
 				]
 			})
-		]
-	})] }));
+		})
+	] }));
 };
 // src/screens/HomeScreen.tsx
 var HomeListingCard = ({ listing, isFeatured = false, isFavorite, onToggleFavorite, onSelect }) => {
@@ -66821,9 +66919,6 @@ function AppContent() {
 	const [notifAnnouncementsEnabled, setNotifAnnouncementsEnabled] = (0, import_react.useState)(true);
 	const [notifPopoverOpen, setNotifPopoverOpen] = (0, import_react.useState)(false);
 	const [adBannerHeight, setAdBannerHeight] = (0, import_react.useState)(0);
-	const [rewardedAdBusy, setRewardedAdBusy] = (0, import_react.useState)(false);
-	const [rewardedAdNotice, setRewardedAdNotice] = (0, import_react.useState)(null);
-	const rewardedAdFlowRef = (0, import_react.useRef)(false);
 	const [notifPermissionRationaleOpen, setNotifPermissionRationaleOpen] = (0, import_react.useState)(false);
 	const [notifPermissionRequesting, setNotifPermissionRequesting] = (0, import_react.useState)(false);
 	const [notifPermissionDeniedNotice, setNotifPermissionDeniedNotice] = (0, import_react.useState)(null);
@@ -67277,7 +67372,6 @@ function AppContent() {
 		if (!isNativeAndroidPermissionsSupported()) return;
 		if (!authReady || !currentUser || needsProfileCompletion || !username) return;
 		if (effectiveScreen !== "home") return;
-		if (rewardedAdBusy || rewardedAdNotice) return;
 		if (!notifMasterEnabled) return;
 		if (!userSettings.notifyNewMessages && !userSettings.notifyListingStatus) return;
 		if (notifPermissionCheckedRef.current === currentUser.uid) return;
@@ -67304,8 +67398,6 @@ function AppContent() {
 		needsProfileCompletion,
 		username,
 		effectiveScreen,
-		rewardedAdBusy,
-		rewardedAdNotice,
 		notifMasterEnabled,
 		userSettings.notifyNewMessages,
 		userSettings.notifyListingStatus
@@ -67324,53 +67416,6 @@ function AppContent() {
 	const handleDismissNotificationPermission = () => {
 		if (currentUser) markNotificationPermissionPrompted(currentUser.uid);
 		setNotifPermissionRationaleOpen(false);
-	};
-	const handleCreateListingWithRewardedAd = async (source) => {
-		setNotifPopoverOpen(false);
-		if (rewardedAdFlowRef.current) return;
-		if (effectiveScreen === "create_listing" && !editingListing) return;
-		if (!isNativeAndroidAdMobSupported()) {
-			setEditingListing(null);
-			if (source === "home") navigate("create_listing");
-			else {
-				setHistory((prev) => [...prev, screen]);
-				setScreen("create_listing");
-				window.scrollTo({ top: 0 });
-			}
-			return;
-		}
-		rewardedAdFlowRef.current = true;
-		setRewardedAdBusy(true);
-		setRewardedAdNotice(null);
-		try {
-			const result = await showNativeAndroidRewardedAd();
-			if (result.outcome === "rewarded") {
-				setEditingListing(null);
-				if (source === "home") navigate("create_listing");
-				else {
-					setHistory((prev) => [...prev, screen]);
-					setScreen("create_listing");
-					window.scrollTo({ top: 0 });
-				}
-				return;
-			}
-			if (result.outcome === "cancelled") {
-				setRewardedAdNotice({
-					title: "Reklam Tamamlanmadı",
-					message: "İlan oluşturma ekranına geçebilmek için ödüllü reklamı sonuna kadar izlemeniz gerekir.",
-					isError: false
-				});
-				return;
-			}
-			if (result.outcome === "error") setRewardedAdNotice({
-				title: "Reklam Yüklenemedi",
-				message: result.message,
-				isError: true
-			});
-		} finally {
-			rewardedAdFlowRef.current = false;
-			setRewardedAdBusy(false);
-		}
 	};
 	if (!authReady) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "min-h-[100dvh] w-full bg-[#011D41]" });
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -67435,8 +67480,10 @@ function AppContent() {
 				onOpenNotifications: toggleNotifPopover,
 				onOpenSettings: () => navigate("settings"),
 				onSelectListing: handleOpenListing,
-				onCreateListing: () => void handleCreateListingWithRewardedAd("home"),
-				createListingDisabled: rewardedAdBusy
+				onCreateListing: () => {
+					setEditingListing(null);
+					navigate("create_listing");
+				}
 			}),
 			effectiveScreen === "categories" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoriesScreen, {
 				listings: approvedListings,
@@ -67683,7 +67730,6 @@ function AppContent() {
 			showBottomNav && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BottomNav, {
 				activeScreen: effectiveScreen,
 				showAdminTab: Boolean(authReady && currentUser && currentUser.uid === "w4PvQvGQVnhZupKOVfCl5TwHT1Y2" && isAdmin),
-				disableCreateListing: rewardedAdBusy,
 				variant: effectiveScreen === "home" || effectiveScreen === "categories" || effectiveScreen === "create_listing" || effectiveScreen === "messages" || effectiveScreen === "profile" || effectiveScreen === "settings" ? "dark" : "light",
 				onNavigate: (target) => {
 					setNotifPopoverOpen(false);
@@ -67692,63 +67738,15 @@ function AppContent() {
 						return;
 					}
 					if (target === "create_listing") {
-						handleCreateListingWithRewardedAd("bottom_nav");
+						if (effectiveScreen === "create_listing" && !editingListing) return;
+						setEditingListing(null);
+						navigate("create_listing");
 						return;
 					}
 					if (target === "messages") setActiveConversationId(null);
 					if (target === "profile") setProfileInitialTab("my_listings");
 					setScreen(target);
 				}
-			}),
-			rewardedAdBusy && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				role: "status",
-				"aria-live": "polite",
-				className: "fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "rounded-2xl bg-[#042143] border border-[#22D3EE]/60 shadow-[0_14px_36px_rgba(0,0,0,0.6)] px-5 py-4 flex items-center gap-3 text-white",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "w-5 h-5 text-[#22D3EE] animate-spin shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: "text-sm font-semibold",
-						children: "Ödüllü reklam hazırlanıyor..."
-					})]
-				})
-			}),
-			rewardedAdNotice && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					role: "alertdialog",
-					"aria-modal": "true",
-					"aria-labelledby": "rewarded-ad-notice-title",
-					className: "w-full max-w-sm rounded-[22px] bg-[#042143] border border-[#22D3EE]/60 shadow-[0_16px_42px_rgba(0,0,0,0.65)] p-5 space-y-4 text-white",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-start justify-between gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-2.5",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: `w-5 h-5 shrink-0 ${rewardedAdNotice.isError ? "text-red-400" : "text-[#FBBF24]"}` }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-									id: "rewarded-ad-notice-title",
-									className: "font-display text-base font-bold text-white",
-									children: rewardedAdNotice.title
-								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								"aria-label": "Kapat",
-								onClick: () => setRewardedAdNotice(null),
-								className: "w-8 h-8 rounded-full bg-[#062B52] border border-[#22D3EE]/40 flex items-center justify-center text-white/80 hover:text-white",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-xs sm:text-sm text-white/85 leading-relaxed",
-							children: rewardedAdNotice.message
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setRewardedAdNotice(null),
-							className: "w-full min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all",
-							children: "Tamam"
-						})
-					]
-				})
 			}),
 			notifPermissionRationaleOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4",
