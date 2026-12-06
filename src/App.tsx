@@ -12,7 +12,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { AlertCircle, Loader2, X } from 'lucide-react';
+import { AlertCircle, Bell, Loader2, X } from 'lucide-react';
 import { BottomNav } from './components/BottomNav';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { NotificationPopover } from './components/NotificationPopover';
@@ -28,6 +28,14 @@ import {
   preloadNativeAndroidRewardedAd,
   showNativeAndroidRewardedAd,
 } from './utils/admobRewarded';
+import {
+  getAndroidNotificationPermissionStatus,
+  hasPromptedNotificationPermission,
+  isNativeAndroidPermissionsSupported,
+  markNotificationPermissionPrompted,
+  openAndroidAppNotificationSettings,
+  requestAndroidNotificationPermission,
+} from './utils/androidPermissions';
 import { AdminPanelScreen } from './screens/AdminPanelScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { CategoriesScreen } from './screens/CategoriesScreen';
@@ -141,6 +149,10 @@ function AppContent() {
     isError: boolean;
   } | null>(null);
   const rewardedAdFlowRef = useRef(false);
+  const [notifPermissionRationaleOpen, setNotifPermissionRationaleOpen] = useState(false);
+  const [notifPermissionRequesting, setNotifPermissionRequesting] = useState(false);
+  const [notifPermissionDeniedNotice, setNotifPermissionDeniedNotice] = useState<string | null>(null);
+  const notifPermissionCheckedRef = useRef<string | null>(null);
 
   const isAuthenticatedSession = Boolean(
     authReady && currentUser && !needsProfileCompletion && username
@@ -786,6 +798,78 @@ function AppContent() {
     void preloadNativeAndroidRewardedAd();
   }, [authReady, effectiveScreen]);
 
+  useEffect(() => {
+    if (!isNativeAndroidPermissionsSupported()) return;
+    if (!authReady || !currentUser || needsProfileCompletion || !username) return;
+    if (effectiveScreen !== 'home') return;
+    if (rewardedAdBusy || rewardedAdNotice) return;
+    if (!notifMasterEnabled) return;
+    if (!userSettings.notifyNewMessages && !userSettings.notifyListingStatus) return;
+    if (notifPermissionCheckedRef.current === currentUser.uid) return;
+    if (hasPromptedNotificationPermission(currentUser.uid)) {
+      notifPermissionCheckedRef.current = currentUser.uid;
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const res = await getAndroidNotificationPermissionStatus();
+        if (cancelled) return;
+        notifPermissionCheckedRef.current = currentUser.uid;
+        if (
+          res.requiresRuntimePrompt &&
+          (res.status === 'prompt' || res.status === 'prompt-with-rationale')
+        ) {
+          setNotifPermissionRationaleOpen(true);
+        }
+      })();
+    }, 450);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    authReady,
+    currentUser,
+    needsProfileCompletion,
+    username,
+    effectiveScreen,
+    rewardedAdBusy,
+    rewardedAdNotice,
+    notifMasterEnabled,
+    userSettings.notifyNewMessages,
+    userSettings.notifyListingStatus,
+  ]);
+
+  const handleApproveNotificationPermission = async () => {
+    if (currentUser) {
+      markNotificationPermissionPrompted(currentUser.uid);
+    }
+    setNotifPermissionRequesting(true);
+    try {
+      const res = await requestAndroidNotificationPermission();
+      setNotifPermissionRationaleOpen(false);
+      if (res.status !== 'granted' && res.status !== 'unavailable') {
+        setNotifPermissionDeniedNotice(
+          res.status === 'denied'
+            ? 'Bildirim izni verilmedi. Uygulamayı sorunsuz kullanmaya devam edebilirsiniz; bildirimleri açmak isterseniz daha sonra Ayarlar > Bildirim Ayarları üzerinden cihaz ayarlarına geçebilirsiniz.'
+            : 'Bildirim izni şu anda verilmedi. Uygulamayı kullanmaya devam edebilirsiniz; istediğiniz zaman Ayarlar > Bildirim Ayarları ekranından yeniden izin verebilirsiniz.'
+        );
+      }
+    } finally {
+      setNotifPermissionRequesting(false);
+    }
+  };
+
+  const handleDismissNotificationPermission = () => {
+    if (currentUser) {
+      markNotificationPermissionPrompted(currentUser.uid);
+    }
+    setNotifPermissionRationaleOpen(false);
+  };
+
   const handleCreateListingWithRewardedAd = async (source: 'home' | 'bottom_nav') => {
     setNotifPopoverOpen(false);
     if (rewardedAdFlowRef.current) return;
@@ -1307,6 +1391,120 @@ function AppContent() {
             >
               Tamam
             </button>
+          </div>
+        </div>
+      )}
+
+      {notifPermissionRationaleOpen && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notif-perm-rationale-title"
+            className="w-full max-w-sm rounded-[22px] bg-[#042143] border border-[#22D3EE]/60 shadow-[0_16px_42px_rgba(0,0,0,0.65)] p-5 space-y-4 text-white"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-[#22D3EE]/15 border border-[#22D3EE]/60 flex items-center justify-center shrink-0">
+                  <Bell className="w-4.5 h-4.5 text-[#22D3EE]" aria-hidden="true" />
+                </div>
+                <h2
+                  id="notif-perm-rationale-title"
+                  className="font-display text-base font-bold text-white"
+                >
+                  Bildirim İzni
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Kapat"
+                disabled={notifPermissionRequesting}
+                onClick={handleDismissNotificationPermission}
+                className="w-8 h-8 rounded-full bg-[#062B52] border border-[#22D3EE]/40 flex items-center justify-center text-white/80 hover:text-white disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+              Yeni sohbet mesajları ile ilanlarınızın onay ve durum güncellemelerinden zamanında
+              haberdar olabilmeniz için bildirim izni istiyoruz. Bu izni istemezseniz uygulamayı
+              kullanmaya devam edebilirsiniz.
+            </p>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={notifPermissionRequesting}
+                onClick={handleDismissNotificationPermission}
+                className="min-h-[42px] rounded-full border border-[#22D3EE]/45 text-white text-xs font-semibold hover:bg-white/5 disabled:opacity-50"
+              >
+                Şimdi Değil
+              </button>
+              <button
+                type="button"
+                disabled={notifPermissionRequesting}
+                onClick={() => void handleApproveNotificationPermission()}
+                className="min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all disabled:opacity-50"
+              >
+                {notifPermissionRequesting ? 'Bekleniyor...' : 'İzin Ver'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {notifPermissionDeniedNotice && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="notif-perm-denied-title"
+            className="w-full max-w-sm rounded-[22px] bg-[#042143] border border-[#22D3EE]/60 shadow-[0_16px_42px_rgba(0,0,0,0.65)] p-5 space-y-4 text-white"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="w-5 h-5 text-[#FBBF24] shrink-0" aria-hidden="true" />
+                <h2
+                  id="notif-perm-denied-title"
+                  className="font-display text-base font-bold text-white"
+                >
+                  Bildirim İzni Verilmedi
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Kapat"
+                onClick={() => setNotifPermissionDeniedNotice(null)}
+                className="w-8 h-8 rounded-full bg-[#062B52] border border-[#22D3EE]/40 flex items-center justify-center text-white/80 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+              {notifPermissionDeniedNotice}
+            </p>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifPermissionDeniedNotice(null);
+                  void openAndroidAppNotificationSettings();
+                }}
+                className="min-h-[42px] rounded-full border border-[#22D3EE]/45 text-white text-xs font-semibold hover:bg-white/5"
+              >
+                Cihaz Ayarları
+              </button>
+              <button
+                type="button"
+                onClick={() => setNotifPermissionDeniedNotice(null)}
+                className="min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all"
+              >
+                Tamam
+              </button>
+            </div>
           </div>
         </div>
       )}

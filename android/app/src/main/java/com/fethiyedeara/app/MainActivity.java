@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NotificationPermissionPlugin.class);
         super.onCreate(savedInstanceState);
         setTheme(R.style.AppTheme_NoActionBar);
         applyStatusBarAppearance();

@@ -38,6 +38,13 @@ import {
 } from 'lucide-react';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import { PrivateUserInfo, ScreenId, UserSettings } from '../types';
+import {
+  AndroidNotificationPermissionState,
+  getAndroidNotificationPermissionStatus,
+  isNativeAndroidPermissionsSupported,
+  openAndroidAppNotificationSettings,
+  requestAndroidNotificationPermission,
+} from '../utils/androidPermissions';
 import { deleteOwnListingPhotos, deleteOwnStorageFileByUrl } from '../utils/storageMedia';
 
 interface SettingsMenuProps {
@@ -1977,11 +1984,66 @@ export const NotificationSettingsScreen: React.FC<ToggleSettingsProps> = ({
     readBoolPref(announcementsStorageKey, true)
   );
 
+  const [androidPermStatus, setAndroidPermStatus] =
+    useState<AndroidNotificationPermissionState>('unavailable');
+  const [androidPermBusy, setAndroidPermBusy] = useState(false);
+  const [androidPermMessage, setAndroidPermMessage] = useState('');
+
   useEffect(() => {
     setMasterEnabled(readBoolPref(`fethiyede_ara_notif_master_${uid}`, true));
     setNotifyFavorites(readBoolPref(`fethiyede_ara_notif_favorites_${uid}`, true));
     setNotifyAnnouncements(readBoolPref(`fethiyede_ara_notif_announcements_${uid}`, true));
   }, [uid]);
+
+  useEffect(() => {
+    if (!isNativeAndroidPermissionsSupported()) return;
+    let active = true;
+
+    const refreshAndroidPerm = async () => {
+      const res = await getAndroidNotificationPermissionStatus();
+      if (!active) return;
+      setAndroidPermStatus(res.status);
+      if (res.status === 'granted') {
+        setAndroidPermMessage('');
+      }
+    };
+
+    void refreshAndroidPerm();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshAndroidPerm();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
+
+  const handleRequestAndroidNotificationPermission = async () => {
+    if (!isNativeAndroidPermissionsSupported() || androidPermBusy) return;
+    setAndroidPermBusy(true);
+    setAndroidPermMessage('');
+    try {
+      const res = await requestAndroidNotificationPermission();
+      setAndroidPermStatus(res.status);
+      if (res.status === 'granted') {
+        setAndroidPermMessage('Cihaz bildirim izni verildi.');
+      } else if (res.status === 'denied') {
+        setAndroidPermMessage(
+          'Bildirim izni reddedildi. Bildirimleri açmak için aşağıdaki "Cihaz Ayarlarını Aç" butonunu kullanabilirsiniz.'
+        );
+      } else {
+        setAndroidPermMessage(
+          'Bildirim izni verilmedi. Uygulamayı sorunsuz kullanmaya devam edebilirsiniz.'
+        );
+      }
+    } finally {
+      setAndroidPermBusy(false);
+    }
+  };
 
   const notifyPrefsChanged = () => {
     try {
@@ -1999,6 +2061,13 @@ export const NotificationSettingsScreen: React.FC<ToggleSettingsProps> = ({
       // Ignore storage errors
     }
     notifyPrefsChanged();
+    if (
+      nextVal &&
+      isNativeAndroidPermissionsSupported() &&
+      (androidPermStatus === 'prompt' || androidPermStatus === 'prompt-with-rationale')
+    ) {
+      void handleRequestAndroidNotificationPermission();
+    }
   };
 
   const saveFirestoreToggle = async (
@@ -2279,6 +2348,57 @@ export const NotificationSettingsScreen: React.FC<ToggleSettingsProps> = ({
               </button>
             </div>
           ))}
+
+          {isNativeAndroidPermissionsSupported() &&
+            androidPermStatus !== 'unavailable' &&
+            androidPermStatus !== 'granted' && (
+              <div className="pt-1">
+                <div className="relative overflow-hidden w-full px-4 py-3.5 rounded-[24px] bg-gradient-to-b from-[#0C4A6E]/80 via-[#063656]/92 to-[#02203E]/96 border-[1.5px] border-[#FBBF24]/75 shadow-[0_0_16px_rgba(251,191,36,0.2)] space-y-2.5">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-[#FBBF24] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <p className="font-display text-[14.5px] font-bold text-white leading-tight">
+                        Cihaz Bildirim İzni Kapalı
+                      </p>
+                      <p className="text-[12px] sm:text-[12.5px] text-white/90 leading-snug">
+                        {androidPermMessage ||
+                          (androidPermStatus === 'denied'
+                            ? 'Android sistem ayarlarından bildirim izni kapalı olduğu için cihaz bildirimleri gösterilemez.'
+                            : 'Mesaj ve ilan güncellemelerini cihazınızda görebilmek için bildirim izni vermeniz gerekir.')}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex justify-end">
+                    {androidPermStatus === 'denied' ? (
+                      <button
+                        type="button"
+                        onClick={() => void openAndroidAppNotificationSettings()}
+                        className="min-h-[38px] px-4 rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_12px_rgba(249,115,22,0.35)] hover:brightness-105 active:scale-95 transition-all"
+                      >
+                        Cihaz Ayarlarını Aç
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={androidPermBusy}
+                        onClick={() => void handleRequestAndroidNotificationPermission()}
+                        className="min-h-[38px] px-4 rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_12px_rgba(249,115,22,0.35)] hover:brightness-105 active:scale-95 transition-all disabled:opacity-50"
+                      >
+                        {androidPermBusy ? 'İsteniyor...' : 'Bildirim İzni Ver'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+          {isNativeAndroidPermissionsSupported() &&
+            androidPermStatus === 'granted' &&
+            androidPermMessage && (
+              <div className="px-4 py-2.5 rounded-2xl bg-[#22D3EE]/15 border border-[#22D3EE]/60 text-xs text-cyan-50 font-medium">
+                {androidPermMessage}
+              </div>
+            )}
 
           {/* Bottom Info Box */}
           <div className="pt-1">

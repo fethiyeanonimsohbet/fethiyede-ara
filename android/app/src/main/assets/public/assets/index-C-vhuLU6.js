@@ -54432,7 +54432,7 @@ function updateHeight(nextHeight) {
 }
 async function getAdMobModule$1() {
 	if (!isNativeAndroidAdMobSupported()) return null;
-	if (!admobModulePromise$1) admobModulePromise$1 = __vitePreload(() => import("./esm-BoR4Wsf1.js"), []);
+	if (!admobModulePromise$1) admobModulePromise$1 = __vitePreload(() => import("./esm-BePUMTws.js"), []);
 	return admobModulePromise$1;
 }
 async function ensureInitialized(AdMob, events) {
@@ -54560,7 +54560,7 @@ var activePreparePromise = null;
 var flowInProgress = false;
 async function getAdMobModule() {
 	if (!isNativeAndroidRewardedSupported()) return null;
-	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-BoR4Wsf1.js"), []);
+	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-BePUMTws.js"), []);
 	return admobModulePromise;
 }
 async function ensureRewardedInitialized(AdMob) {
@@ -54733,6 +54733,90 @@ async function showNativeAndroidRewardedAd() {
 		window.setTimeout(() => {
 			if (!flowInProgress) preloadNativeAndroidRewardedAd();
 		}, 300);
+	}
+}
+// src/utils/androidPermissions.ts
+var NotificationPermissionNative = registerPlugin("NotificationPermission");
+var NOTIF_PERM_PROMPTED_PREFIX = "fethiyede_ara_notif_perm_prompted_";
+function isNativeAndroidPermissionsSupported() {
+	try {
+		return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+	} catch {
+		return false;
+	}
+}
+function hasPromptedNotificationPermission(uid) {
+	if (!uid) return true;
+	try {
+		return window.localStorage.getItem(`${NOTIF_PERM_PROMPTED_PREFIX}${uid}`) === "true";
+	} catch {
+		return false;
+	}
+}
+function markNotificationPermissionPrompted(uid) {
+	if (!uid) return;
+	try {
+		window.localStorage.setItem(`${NOTIF_PERM_PROMPTED_PREFIX}${uid}`, "true");
+	} catch {}
+}
+async function getAndroidNotificationPermissionStatus() {
+	if (!isNativeAndroidPermissionsSupported()) return {
+		status: "unavailable",
+		systemEnabled: true,
+		requiresRuntimePrompt: false,
+		sdkInt: 0
+	};
+	try {
+		const res = await NotificationPermissionNative.getNotificationStatus();
+		return {
+			status: res.status ?? "unavailable",
+			systemEnabled: Boolean(res.systemEnabled),
+			requiresRuntimePrompt: Boolean(res.requiresRuntimePrompt),
+			sdkInt: typeof res.sdkInt === "number" ? res.sdkInt : 0
+		};
+	} catch (err) {
+		console.warn("Android notification permission check notice:", err);
+		return {
+			status: "unavailable",
+			systemEnabled: true,
+			requiresRuntimePrompt: false,
+			sdkInt: 0
+		};
+	}
+}
+async function requestAndroidNotificationPermission() {
+	if (!isNativeAndroidPermissionsSupported()) return {
+		status: "unavailable",
+		systemEnabled: true,
+		requiresRuntimePrompt: false,
+		sdkInt: 0
+	};
+	try {
+		const res = await NotificationPermissionNative.requestNotificationPermission();
+		return {
+			status: res.status ?? "denied",
+			systemEnabled: Boolean(res.systemEnabled),
+			requiresRuntimePrompt: Boolean(res.requiresRuntimePrompt),
+			sdkInt: typeof res.sdkInt === "number" ? res.sdkInt : 0
+		};
+	} catch (err) {
+		console.warn("Android notification permission request notice:", err);
+		return {
+			status: "denied",
+			systemEnabled: false,
+			requiresRuntimePrompt: true,
+			sdkInt: 0
+		};
+	}
+}
+async function openAndroidAppNotificationSettings() {
+	if (!isNativeAndroidPermissionsSupported()) return false;
+	try {
+		const res = await NotificationPermissionNative.openAppNotificationSettings();
+		return Boolean(res?.opened);
+	} catch (err) {
+		console.warn("Open Android notification settings notice:", err);
+		return false;
 	}
 }
 var CATEGORIES = [
@@ -65471,11 +65555,47 @@ var NotificationSettingsScreen = ({ uid, settings, onUpdateLocal, onBack, unread
 	const [masterEnabled, setMasterEnabled] = (0, import_react.useState)(() => readBoolPref(masterStorageKey, true));
 	const [notifyFavorites, setNotifyFavorites] = (0, import_react.useState)(() => readBoolPref(favoritesStorageKey, true));
 	const [notifyAnnouncements, setNotifyAnnouncements] = (0, import_react.useState)(() => readBoolPref(announcementsStorageKey, true));
+	const [androidPermStatus, setAndroidPermStatus] = (0, import_react.useState)("unavailable");
+	const [androidPermBusy, setAndroidPermBusy] = (0, import_react.useState)(false);
+	const [androidPermMessage, setAndroidPermMessage] = (0, import_react.useState)("");
 	(0, import_react.useEffect)(() => {
 		setMasterEnabled(readBoolPref(`fethiyede_ara_notif_master_${uid}`, true));
 		setNotifyFavorites(readBoolPref(`fethiyede_ara_notif_favorites_${uid}`, true));
 		setNotifyAnnouncements(readBoolPref(`fethiyede_ara_notif_announcements_${uid}`, true));
 	}, [uid]);
+	(0, import_react.useEffect)(() => {
+		if (!isNativeAndroidPermissionsSupported()) return;
+		let active = true;
+		const refreshAndroidPerm = async () => {
+			const res = await getAndroidNotificationPermissionStatus();
+			if (!active) return;
+			setAndroidPermStatus(res.status);
+			if (res.status === "granted") setAndroidPermMessage("");
+		};
+		refreshAndroidPerm();
+		const handleVisibilityChange = () => {
+			if (document.visibilityState === "visible") refreshAndroidPerm();
+		};
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+		return () => {
+			active = false;
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
+		};
+	}, []);
+	const handleRequestAndroidNotificationPermission = async () => {
+		if (!isNativeAndroidPermissionsSupported() || androidPermBusy) return;
+		setAndroidPermBusy(true);
+		setAndroidPermMessage("");
+		try {
+			const res = await requestAndroidNotificationPermission();
+			setAndroidPermStatus(res.status);
+			if (res.status === "granted") setAndroidPermMessage("Cihaz bildirim izni verildi.");
+			else if (res.status === "denied") setAndroidPermMessage("Bildirim izni reddedildi. Bildirimleri açmak için aşağıdaki \"Cihaz Ayarlarını Aç\" butonunu kullanabilirsiniz.");
+			else setAndroidPermMessage("Bildirim izni verilmedi. Uygulamayı sorunsuz kullanmaya devam edebilirsiniz.");
+		} finally {
+			setAndroidPermBusy(false);
+		}
+	};
 	const notifyPrefsChanged = () => {
 		try {
 			window.dispatchEvent(new Event("fethiyede-ara-notif-prefs-changed"));
@@ -65487,6 +65607,7 @@ var NotificationSettingsScreen = ({ uid, settings, onUpdateLocal, onBack, unread
 			window.localStorage.setItem(masterStorageKey, String(nextVal));
 		} catch {}
 		notifyPrefsChanged();
+		if (nextVal && isNativeAndroidPermissionsSupported() && (androidPermStatus === "prompt" || androidPermStatus === "prompt-with-rationale")) handleRequestAndroidNotificationPermission();
 	};
 	const saveFirestoreToggle = async (key, value) => {
 		const next = {
@@ -65755,70 +65876,113 @@ var NotificationSettingsScreen = ({ uid, settings, onUpdateLocal, onBack, unread
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
 					className: "px-3.5 space-y-3",
-					children: [toggleItems.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						onClick: () => {
-							if (!item.disabled) item.onToggle(!item.checked);
-						},
-						className: `relative overflow-hidden w-full min-h-[70px] px-3.5 sm:px-4 py-2.5 rounded-[24px] bg-gradient-to-b from-[#1691AD]/70 via-[#064366]/90 to-[#02203E]/96 border-[1.5px] border-[#22D3EE] shadow-[inset_0_2px_8px_rgba(165,243,252,0.45),inset_2px_0_8px_rgba(34,211,238,0.28),inset_-2px_0_8px_rgba(34,211,238,0.28),0_0_16px_rgba(34,211,238,0.36)] flex items-center gap-3.5 select-none transition-opacity ${item.muted ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`,
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								"aria-hidden": "true",
-								className: "pointer-events-none absolute inset-x-6 top-0 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-[#E0F2FE]/90 to-transparent"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "relative z-10 w-10 h-10 flex items-center justify-center shrink-0",
-								children: item.icon
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "relative z-10 flex-1 min-w-0 pr-1",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "font-display text-[16.5px] sm:text-[17.5px] font-bold text-white leading-tight",
-									children: item.label
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "mt-0.5 text-[12px] sm:text-[12.5px] text-white/90 leading-snug",
-									children: item.desc
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								role: "switch",
-								"aria-checked": item.checked,
-								"aria-label": item.label,
-								disabled: item.disabled,
-								onClick: (e) => {
-									e.stopPropagation();
-									if (!item.disabled) item.onToggle(!item.checked);
-								},
-								className: `relative z-10 inline-flex items-center w-[54px] h-[30px] p-[3px] rounded-full transition-colors shrink-0 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67E8F9] ${item.checked ? "bg-gradient-to-r from-[#06B6D4] to-[#22D3EE] shadow-[0_0_14px_rgba(34,211,238,0.65)]" : "bg-[#032344] border border-[#22D3EE]/45"}`,
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									"aria-hidden": "true",
-									className: `w-6 h-6 rounded-full bg-white shadow-md transition-transform duration-200 ${item.checked ? "translate-x-[24px]" : "translate-x-0 opacity-80"}`
-								})
-							})
-						]
-					}, item.id)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "pt-1",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "relative overflow-hidden w-full px-4 py-3.5 rounded-[24px] bg-gradient-to-b from-[#1691AD]/65 via-[#064366]/88 to-[#02203E]/96 border-[1.5px] border-[#22D3EE] shadow-[inset_0_2px_8px_rgba(165,243,252,0.4),inset_2px_0_8px_rgba(34,211,238,0.25),inset_-2px_0_8px_rgba(34,211,238,0.25),0_0_16px_rgba(34,211,238,0.34)] flex items-center gap-3.5",
+					children: [
+						toggleItems.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							onClick: () => {
+								if (!item.disabled) item.onToggle(!item.checked);
+							},
+							className: `relative overflow-hidden w-full min-h-[70px] px-3.5 sm:px-4 py-2.5 rounded-[24px] bg-gradient-to-b from-[#1691AD]/70 via-[#064366]/90 to-[#02203E]/96 border-[1.5px] border-[#22D3EE] shadow-[inset_0_2px_8px_rgba(165,243,252,0.45),inset_2px_0_8px_rgba(34,211,238,0.28),inset_-2px_0_8px_rgba(34,211,238,0.28),0_0_16px_rgba(34,211,238,0.36)] flex items-center gap-3.5 select-none transition-opacity ${item.muted ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`,
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									"aria-hidden": "true",
-									className: "pointer-events-none absolute inset-x-6 top-0 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-[#E0F2FE]/85 to-transparent"
+									className: "pointer-events-none absolute inset-x-6 top-0 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-[#E0F2FE]/90 to-transparent"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 									className: "relative z-10 w-10 h-10 flex items-center justify-center shrink-0",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Info, {
-										className: "w-8 h-8 text-white stroke-[2.2]",
-										"aria-hidden": "true"
-									})
+									children: item.icon
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "relative z-10 flex-1 text-[13px] sm:text-[13.5px] text-white/95 leading-snug font-medium",
-									children: "İstediğin bildirim türlerini açıp kapatarak sana özel bir bildirim deneyimi oluşturabilirsin."
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "relative z-10 flex-1 min-w-0 pr-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "font-display text-[16.5px] sm:text-[17.5px] font-bold text-white leading-tight",
+										children: item.label
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "mt-0.5 text-[12px] sm:text-[12.5px] text-white/90 leading-snug",
+										children: item.desc
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									role: "switch",
+									"aria-checked": item.checked,
+									"aria-label": item.label,
+									disabled: item.disabled,
+									onClick: (e) => {
+										e.stopPropagation();
+										if (!item.disabled) item.onToggle(!item.checked);
+									},
+									className: `relative z-10 inline-flex items-center w-[54px] h-[30px] p-[3px] rounded-full transition-colors shrink-0 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67E8F9] ${item.checked ? "bg-gradient-to-r from-[#06B6D4] to-[#22D3EE] shadow-[0_0_14px_rgba(34,211,238,0.65)]" : "bg-[#032344] border border-[#22D3EE]/45"}`,
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										"aria-hidden": "true",
+										className: `w-6 h-6 rounded-full bg-white shadow-md transition-transform duration-200 ${item.checked ? "translate-x-[24px]" : "translate-x-0 opacity-80"}`
+									})
 								})
 							]
+						}, item.id)),
+						isNativeAndroidPermissionsSupported() && androidPermStatus !== "unavailable" && androidPermStatus !== "granted" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "pt-1",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "relative overflow-hidden w-full px-4 py-3.5 rounded-[24px] bg-gradient-to-b from-[#0C4A6E]/80 via-[#063656]/92 to-[#02203E]/96 border-[1.5px] border-[#FBBF24]/75 shadow-[0_0_16px_rgba(251,191,36,0.2)] space-y-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-start gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, {
+										className: "w-5 h-5 text-[#FBBF24] shrink-0 mt-0.5",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex-1 min-w-0 space-y-1",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "font-display text-[14.5px] font-bold text-white leading-tight",
+											children: "Cihaz Bildirim İzni Kapalı"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "text-[12px] sm:text-[12.5px] text-white/90 leading-snug",
+											children: androidPermMessage || (androidPermStatus === "denied" ? "Android sistem ayarlarından bildirim izni kapalı olduğu için cihaz bildirimleri gösterilemez." : "Mesaj ve ilan güncellemelerini cihazınızda görebilmek için bildirim izni vermeniz gerekir.")
+										})]
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "flex justify-end",
+									children: androidPermStatus === "denied" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => void openAndroidAppNotificationSettings(),
+										className: "min-h-[38px] px-4 rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_12px_rgba(249,115,22,0.35)] hover:brightness-105 active:scale-95 transition-all",
+										children: "Cihaz Ayarlarını Aç"
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										disabled: androidPermBusy,
+										onClick: () => void handleRequestAndroidNotificationPermission(),
+										className: "min-h-[38px] px-4 rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_12px_rgba(249,115,22,0.35)] hover:brightness-105 active:scale-95 transition-all disabled:opacity-50",
+										children: androidPermBusy ? "İsteniyor..." : "Bildirim İzni Ver"
+									})
+								})]
+							})
+						}),
+						isNativeAndroidPermissionsSupported() && androidPermStatus === "granted" && androidPermMessage && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "px-4 py-2.5 rounded-2xl bg-[#22D3EE]/15 border border-[#22D3EE]/60 text-xs text-cyan-50 font-medium",
+							children: androidPermMessage
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "pt-1",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "relative overflow-hidden w-full px-4 py-3.5 rounded-[24px] bg-gradient-to-b from-[#1691AD]/65 via-[#064366]/88 to-[#02203E]/96 border-[1.5px] border-[#22D3EE] shadow-[inset_0_2px_8px_rgba(165,243,252,0.4),inset_2px_0_8px_rgba(34,211,238,0.25),inset_-2px_0_8px_rgba(34,211,238,0.25),0_0_16px_rgba(34,211,238,0.34)] flex items-center gap-3.5",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										"aria-hidden": "true",
+										className: "pointer-events-none absolute inset-x-6 top-0 h-[1.5px] rounded-full bg-gradient-to-r from-transparent via-[#E0F2FE]/85 to-transparent"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "relative z-10 w-10 h-10 flex items-center justify-center shrink-0",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Info, {
+											className: "w-8 h-8 text-white stroke-[2.2]",
+											"aria-hidden": "true"
+										})
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "relative z-10 flex-1 text-[13px] sm:text-[13.5px] text-white/95 leading-snug font-medium",
+										children: "İstediğin bildirim türlerini açıp kapatarak sana özel bir bildirim deneyimi oluşturabilirsin."
+									})
+								]
+							})
 						})
-					})]
+					]
 				})
 			]
 		})]
@@ -66660,6 +66824,10 @@ function AppContent() {
 	const [rewardedAdBusy, setRewardedAdBusy] = (0, import_react.useState)(false);
 	const [rewardedAdNotice, setRewardedAdNotice] = (0, import_react.useState)(null);
 	const rewardedAdFlowRef = (0, import_react.useRef)(false);
+	const [notifPermissionRationaleOpen, setNotifPermissionRationaleOpen] = (0, import_react.useState)(false);
+	const [notifPermissionRequesting, setNotifPermissionRequesting] = (0, import_react.useState)(false);
+	const [notifPermissionDeniedNotice, setNotifPermissionDeniedNotice] = (0, import_react.useState)(null);
+	const notifPermissionCheckedRef = (0, import_react.useRef)(null);
 	const isAuthenticatedSession = Boolean(authReady && currentUser && !needsProfileCompletion && username);
 	const navigate = (next) => {
 		setNotifPopoverOpen(false);
@@ -67105,6 +67273,58 @@ function AppContent() {
 		if (!authReady || effectiveScreen === "splash" || effectiveScreen === "auth") return;
 		preloadNativeAndroidRewardedAd();
 	}, [authReady, effectiveScreen]);
+	(0, import_react.useEffect)(() => {
+		if (!isNativeAndroidPermissionsSupported()) return;
+		if (!authReady || !currentUser || needsProfileCompletion || !username) return;
+		if (effectiveScreen !== "home") return;
+		if (rewardedAdBusy || rewardedAdNotice) return;
+		if (!notifMasterEnabled) return;
+		if (!userSettings.notifyNewMessages && !userSettings.notifyListingStatus) return;
+		if (notifPermissionCheckedRef.current === currentUser.uid) return;
+		if (hasPromptedNotificationPermission(currentUser.uid)) {
+			notifPermissionCheckedRef.current = currentUser.uid;
+			return;
+		}
+		let cancelled = false;
+		const timer = window.setTimeout(() => {
+			(async () => {
+				const res = await getAndroidNotificationPermissionStatus();
+				if (cancelled) return;
+				notifPermissionCheckedRef.current = currentUser.uid;
+				if (res.requiresRuntimePrompt && (res.status === "prompt" || res.status === "prompt-with-rationale")) setNotifPermissionRationaleOpen(true);
+			})();
+		}, 450);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(timer);
+		};
+	}, [
+		authReady,
+		currentUser,
+		needsProfileCompletion,
+		username,
+		effectiveScreen,
+		rewardedAdBusy,
+		rewardedAdNotice,
+		notifMasterEnabled,
+		userSettings.notifyNewMessages,
+		userSettings.notifyListingStatus
+	]);
+	const handleApproveNotificationPermission = async () => {
+		if (currentUser) markNotificationPermissionPrompted(currentUser.uid);
+		setNotifPermissionRequesting(true);
+		try {
+			const res = await requestAndroidNotificationPermission();
+			setNotifPermissionRationaleOpen(false);
+			if (res.status !== "granted" && res.status !== "unavailable") setNotifPermissionDeniedNotice(res.status === "denied" ? "Bildirim izni verilmedi. Uygulamayı sorunsuz kullanmaya devam edebilirsiniz; bildirimleri açmak isterseniz daha sonra Ayarlar > Bildirim Ayarları üzerinden cihaz ayarlarına geçebilirsiniz." : "Bildirim izni şu anda verilmedi. Uygulamayı kullanmaya devam edebilirsiniz; istediğiniz zaman Ayarlar > Bildirim Ayarları ekranından yeniden izin verebilirsiniz.");
+		} finally {
+			setNotifPermissionRequesting(false);
+		}
+	};
+	const handleDismissNotificationPermission = () => {
+		if (currentUser) markNotificationPermissionPrompted(currentUser.uid);
+		setNotifPermissionRationaleOpen(false);
+	};
 	const handleCreateListingWithRewardedAd = async (source) => {
 		setNotifPopoverOpen(false);
 		if (rewardedAdFlowRef.current) return;
@@ -67526,6 +67746,113 @@ function AppContent() {
 							onClick: () => setRewardedAdNotice(null),
 							className: "w-full min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all",
 							children: "Tamam"
+						})
+					]
+				})
+			}),
+			notifPermissionRationaleOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					role: "dialog",
+					"aria-modal": "true",
+					"aria-labelledby": "notif-perm-rationale-title",
+					className: "w-full max-w-sm rounded-[22px] bg-[#042143] border border-[#22D3EE]/60 shadow-[0_16px_42px_rgba(0,0,0,0.65)] p-5 space-y-4 text-white",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-start justify-between gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "w-9 h-9 rounded-full bg-[#22D3EE]/15 border border-[#22D3EE]/60 flex items-center justify-center shrink-0",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Bell, {
+										className: "w-4.5 h-4.5 text-[#22D3EE]",
+										"aria-hidden": "true"
+									})
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+									id: "notif-perm-rationale-title",
+									className: "font-display text-base font-bold text-white",
+									children: "Bildirim İzni"
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								"aria-label": "Kapat",
+								disabled: notifPermissionRequesting,
+								onClick: handleDismissNotificationPermission,
+								className: "w-8 h-8 rounded-full bg-[#062B52] border border-[#22D3EE]/40 flex items-center justify-center text-white/80 hover:text-white disabled:opacity-50",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs sm:text-sm text-white/85 leading-relaxed",
+							children: "Yeni sohbet mesajları ile ilanlarınızın onay ve durum güncellemelerinden zamanında haberdar olabilmeniz için bildirim izni istiyoruz. Bu izni istemezseniz uygulamayı kullanmaya devam edebilirsiniz."
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "grid grid-cols-2 gap-2.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								disabled: notifPermissionRequesting,
+								onClick: handleDismissNotificationPermission,
+								className: "min-h-[42px] rounded-full border border-[#22D3EE]/45 text-white text-xs font-semibold hover:bg-white/5 disabled:opacity-50",
+								children: "Şimdi Değil"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								disabled: notifPermissionRequesting,
+								onClick: () => void handleApproveNotificationPermission(),
+								className: "min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all disabled:opacity-50",
+								children: notifPermissionRequesting ? "Bekleniyor..." : "İzin Ver"
+							})]
+						})
+					]
+				})
+			}),
+			notifPermissionDeniedNotice && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					role: "alertdialog",
+					"aria-modal": "true",
+					"aria-labelledby": "notif-perm-denied-title",
+					className: "w-full max-w-sm rounded-[22px] bg-[#042143] border border-[#22D3EE]/60 shadow-[0_16px_42px_rgba(0,0,0,0.65)] p-5 space-y-4 text-white",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-start justify-between gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, {
+									className: "w-5 h-5 text-[#FBBF24] shrink-0",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+									id: "notif-perm-denied-title",
+									className: "font-display text-base font-bold text-white",
+									children: "Bildirim İzni Verilmedi"
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								"aria-label": "Kapat",
+								onClick: () => setNotifPermissionDeniedNotice(null),
+								className: "w-8 h-8 rounded-full bg-[#062B52] border border-[#22D3EE]/40 flex items-center justify-center text-white/80 hover:text-white",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs sm:text-sm text-white/85 leading-relaxed",
+							children: notifPermissionDeniedNotice
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "grid grid-cols-2 gap-2.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => {
+									setNotifPermissionDeniedNotice(null);
+									openAndroidAppNotificationSettings();
+								},
+								className: "min-h-[42px] rounded-full border border-[#22D3EE]/45 text-white text-xs font-semibold hover:bg-white/5",
+								children: "Cihaz Ayarları"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setNotifPermissionDeniedNotice(null),
+								className: "min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all",
+								children: "Tamam"
+							})]
 						})
 					]
 				})

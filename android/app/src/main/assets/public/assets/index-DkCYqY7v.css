@@ -2054,6 +2054,10 @@
     border-color: oklab(70.4871% .125896 .137895 / .6);
   }
 
+  .border-\[\#FBBF24\]\/75 {
+    border-color: oklab(83.6861% .0159629 .163645 / .75);
+  }
+
   .border-\[\#FCA5A5\]\/70 {
     border-color: oklab(80.769% .0975073 .0346646 / .7);
   }
@@ -2968,6 +2972,11 @@
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
 
+  .from-\[\#0C4A6E\]\/80 {
+    --tw-gradient-from: oklab(39.123% -.0411393 -.0738397 / .8);
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+
   .from-\[\#0D3C61\] {
     --tw-gradient-from: #0d3c61;
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
@@ -3375,6 +3384,12 @@
 
   .via-\[\#042847\]\/92 {
     --tw-gradient-via: oklab(27.1155% -.0246392 -.0653301 / .92);
+    --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-via-stops);
+  }
+
+  .via-\[\#063656\]\/92 {
+    --tw-gradient-via: oklab(32.0935% -.0322792 -.0671214 / .92);
     --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
     --tw-gradient-stops: var(--tw-gradient-via-stops);
   }
@@ -4933,6 +4948,11 @@
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
+  .shadow-\[0_0_16px_rgba\(251\,191\,36\,0\.2\)\] {
+    --tw-shadow: 0 0 16px var(--tw-shadow-color, #fbbf2433);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
   .shadow-\[0_0_18px_rgba\(34\,211\,238\,0\.16\)\] {
     --tw-shadow: 0 0 18px var(--tw-shadow-color, #22d3ee29);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -5025,6 +5045,11 @@
 
   .shadow-\[0_4px_12px_rgba\(0\,0\,0\,0\.25\)\,0_0_12px_rgba\(34\,211\,238\,0\.22\)\] {
     --tw-shadow: 0 4px 12px var(--tw-shadow-color, #00000040), 0 0 12px var(--tw-shadow-color, #22d3ee38);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
+  .shadow-\[0_4px_12px_rgba\(249\,115\,22\,0\.35\)\] {
+    --tw-shadow: 0 4px 12px var(--tw-shadow-color, #f9731659);
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
