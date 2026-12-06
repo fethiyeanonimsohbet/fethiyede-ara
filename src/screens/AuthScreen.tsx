@@ -24,6 +24,12 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import {
+  PRIVACY_INTRO,
+  PRIVACY_SECTIONS,
+  TERMS_INTRO,
+  TERMS_SECTIONS,
+} from '../constants/legalContent';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 
 type AuthMode = 'login' | 'register' | 'forgot';
@@ -850,34 +856,32 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </div>
 
             {legalModal === 'terms' ? (
-              <div className="text-[13px] text-white/85 space-y-2.5 leading-relaxed max-h-[55dvh] overflow-y-auto pr-1">
-                <p>
-                  Fethiyede Ara, Fethiye ve çevresindeki kullanıcıların ikinci el ve yeni ürün
-                  ilanlarını paylaşabildiği yerel bir ilan platformudur.
-                </p>
-                <p>
-                  Bu platform bir e-ticaret sitesi değildir; uygulama içi ödeme, sepet, sipariş,
-                  kargo veya komisyon sistemi bulunmaz.
-                </p>
-                <p>
-                  Paylaşılan ilanlar yönetici onayının ardından yayınlanır. Yanıltıcı, yasaklı
-                  veya kurallara aykırı ilanlar reddedilebilir.
-                </p>
+              <div className="text-[13px] text-white/85 space-y-3 leading-relaxed max-h-[55dvh] overflow-y-auto pr-1">
+                <p className="text-white/90">{TERMS_INTRO}</p>
+                {TERMS_SECTIONS.map((section) => (
+                  <div key={section.title} className="space-y-1">
+                    <h4 className="font-display text-[13px] font-bold text-[#67E8F9]">
+                      {section.title}
+                    </h4>
+                    {section.paragraphs.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="text-[13px] text-white/85 space-y-2.5 leading-relaxed max-h-[55dvh] overflow-y-auto pr-1">
-                <p>
-                  Kayıt sırasında belirlediğiniz kullanıcı adı, ad soyad ve e-posta adresi sonradan
-                  değiştirilemez.
-                </p>
-                <p>
-                  Ad soyad ve e-posta bilgileriniz gizli tutulur; diğer kullanıcılara ilanlarda ve
-                  sohbetlerde yalnızca benzersiz kullanıcı adınız gösterilir.
-                </p>
-                <p>
-                  Hesap verileriniz yalnızca kimlik doğrulama, ilan yönetimi ve platform içi
-                  mesajlaşma amacıyla işlenir.
-                </p>
+              <div className="text-[13px] text-white/85 space-y-3 leading-relaxed max-h-[55dvh] overflow-y-auto pr-1">
+                <p className="text-white/90">{PRIVACY_INTRO}</p>
+                {PRIVACY_SECTIONS.map((section) => (
+                  <div key={section.title} className="space-y-1">
+                    <h4 className="font-display text-[13px] font-bold text-[#67E8F9]">
+                      {section.title}
+                    </h4>
+                    {section.paragraphs.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </div>
+                ))}
               </div>
             )}
 

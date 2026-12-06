@@ -37,6 +37,13 @@ import {
   Trash2,
 } from 'lucide-react';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  LEGAL_CONTACT_EMAIL,
+  PRIVACY_INTRO,
+  PRIVACY_SECTIONS,
+  TERMS_INTRO,
+  TERMS_SECTIONS,
+} from '../constants/legalContent';
 import { PrivateUserInfo, ScreenId, UserSettings } from '../types';
 import {
   AndroidNotificationPermissionState,
@@ -2432,7 +2439,7 @@ interface AboutScreenProps {
 }
 
 const APP_VERSION = 'v1.0.0';
-const SUPPORT_EMAIL = 'destek@fethiyedeara.com';
+const SUPPORT_EMAIL = LEGAL_CONTACT_EMAIL;
 
 export const AboutScreen: React.FC<AboutScreenProps> = ({
   unreadNotifications = 0,
@@ -2811,26 +2818,20 @@ export const AboutScreen: React.FC<AboutScreenProps> = ({
           <main className="px-3.5 pt-3 space-y-3">
             <div className="relative overflow-hidden rounded-[24px] p-4 sm:p-5 bg-gradient-to-b from-[#1691AD]/65 via-[#064366]/90 to-[#02203E]/96 border-[1.5px] border-[#22D3EE] shadow-[inset_0_2px_8px_rgba(165,243,252,0.4),0_0_16px_rgba(34,211,238,0.32)] space-y-3">
               <h2 className="font-display text-base font-bold text-white">
-                Fethiyede Ara Kullanım Kuralları
+                Fethiyede Ara Kullanım Şartları
               </h2>
-              <p className="text-[13px] text-white/90 leading-relaxed">
-                Fethiyede Ara; Fethiye ve çevresindeki kullanıcıların ikinci el ve yeni ürün
-                ilanlarını paylaşabildiği, ilanları inceleyip birbirleriyle doğrudan iletişim
-                kurabildiği yerel bir ilan platformudur.
-              </p>
-              <div className="pt-2 border-t border-[#22D3EE]/25 space-y-2.5 text-[13px] text-white/85 leading-relaxed">
-                <p>
-                  • Bu uygulama bir e-ticaret sitesi değildir; uygulama içi ödeme, sepet, sipariş,
-                  kargo veya komisyon sistemi bulunmaz.
-                </p>
-                <p>
-                  • Yayınlanan tüm ilanlar kullanıcı önizlemesi ve yönetici incelemesinin ardından
-                  herkese açık hale gelir.
-                </p>
-                <p>
-                  • Yanıltıcı, yasa dışı veya platform kurallarına aykırı ilanlar yayınlanmaz ve
-                  kaldırılabilir.
-                </p>
+              <p className="text-[13px] text-white/90 leading-relaxed">{TERMS_INTRO}</p>
+              <div className="pt-2 border-t border-[#22D3EE]/25 space-y-3.5 text-[13px] text-white/85 leading-relaxed">
+                {TERMS_SECTIONS.map((section) => (
+                  <section key={section.title} className="space-y-1.5">
+                    <h3 className="font-display text-[13.5px] font-bold text-[#67E8F9]">
+                      {section.title}
+                    </h3>
+                    {section.paragraphs.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </section>
+                ))}
               </div>
             </div>
           </main>
@@ -2841,21 +2842,20 @@ export const AboutScreen: React.FC<AboutScreenProps> = ({
           <main className="px-3.5 pt-3 space-y-3">
             <div className="relative overflow-hidden rounded-[24px] p-4 sm:p-5 bg-gradient-to-b from-[#1691AD]/65 via-[#064366]/90 to-[#02203E]/96 border-[1.5px] border-[#22D3EE] shadow-[inset_0_2px_8px_rgba(165,243,252,0.4),0_0_16px_rgba(34,211,238,0.32)] space-y-3">
               <h2 className="font-display text-base font-bold text-white">
-                Kişisel Verilerin Korunması ve Gizlilik
+                Fethiyede Ara Gizlilik Politikası
               </h2>
-              <div className="space-y-2.5 text-[13px] text-white/90 leading-relaxed">
-                <p>
-                  • Kullanıcıların ad soyad ve e-posta bilgileri diğer kullanıcılara gösterilmez;
-                  ilanlarda ve sohbetlerde yalnızca benzersiz kullanıcı adı görünür.
-                </p>
-                <p>
-                  • Hesap bilgileriniz ve mesajlaşma tercihleriniz yalnızca platform hizmetlerinin
-                  sağlanması ve güvenliğin korunması amacıyla işlenir.
-                </p>
-                <p>
-                  • Gizlilik ve Güvenlik ayarları üzerinden şifre, bildirim, mesajlaşma tercihleri
-                  ve hesap silme işlemlerinizi her zaman yönetebilirsiniz.
-                </p>
+              <p className="text-[13px] text-white/90 leading-relaxed">{PRIVACY_INTRO}</p>
+              <div className="pt-2 border-t border-[#22D3EE]/25 space-y-3.5 text-[13px] text-white/85 leading-relaxed">
+                {PRIVACY_SECTIONS.map((section) => (
+                  <section key={section.title} className="space-y-1.5">
+                    <h3 className="font-display text-[13.5px] font-bold text-[#67E8F9]">
+                      {section.title}
+                    </h3>
+                    {section.paragraphs.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </section>
+                ))}
               </div>
             </div>
           </main>

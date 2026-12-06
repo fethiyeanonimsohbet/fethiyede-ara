@@ -54432,7 +54432,7 @@ function updateHeight(nextHeight) {
 }
 async function getAdMobModule$1() {
 	if (!isNativeAndroidAdMobSupported()) return null;
-	if (!admobModulePromise$1) admobModulePromise$1 = __vitePreload(() => import("./esm-BONHUUr6.js"), []);
+	if (!admobModulePromise$1) admobModulePromise$1 = __vitePreload(() => import("./esm-Ci1nd5NL.js"), []);
 	return admobModulePromise$1;
 }
 async function ensureInitialized(AdMob, events) {
@@ -54560,7 +54560,7 @@ var activePreparePromise = null;
 var flowInProgress = false;
 async function getAdMobModule() {
 	if (!isNativeAndroidRewardedSupported()) return null;
-	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-BONHUUr6.js"), []);
+	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-Ci1nd5NL.js"), []);
 	return admobModulePromise;
 }
 async function ensureRewardedInitialized(AdMob) {
@@ -57046,6 +57046,104 @@ var AdminPanelScreen = ({ currentUid, currentEmail, isAdmin, adminVerificationMe
 		]
 	});
 };
+// src/constants/legalContent.ts
+var LEGAL_CONTACT_EMAIL = "fethiyedeara@gmail.com";
+var TERMS_SECTIONS = [
+	{
+		title: "1. Platformun Amacı ve Kapsamı",
+		paragraphs: ["Fethiyede Ara; Fethiye ve çevresindeki kullanıcıların ikinci el ve yeni ürün ilanlarını paylaşabildiği, ilanları inceleyip uygulama içi mesajlaşma üzerinden doğrudan iletişim kurabildiği yerel bir ilan platformudur.", "Platform yalnızca yerel ilanların yayınlanması ve alıcı ile satıcı arasında ilk iletişimin sağlanması amacıyla sunulur."]
+	},
+	{
+		title: "2. Doğru Bilgi ve Gerçek Fotoğraf Paylaşma Sorumluluğu",
+		paragraphs: ["Kullanıcılar ilan oluştururken ve güncellerken ilan başlığı, açıklama, fiyat, ürün durumu (ikinci el veya sıfır), kategori ve ilçe/mahalle bilgilerini gerçeğe uygun, açık ve doğru şekilde girmekle yükümlüdür.", "İlanlara eklenen fotoğraflar ve profil fotoğrafları gerçek, güncel ve kullanıcının paylaşma yetkisine sahip olduğu görseller olmalıdır. Ürünü temsil etmeyen temsili, stok veya aldatıcı görseller paylaşılamaz."]
+	},
+	{
+		title: "3. Yasaklı, Sahte ve Hak İhlali İçeren İlanlar",
+		paragraphs: ["Sahte, yanıltıcı, hukuka aykırı, çalıntı, kaçak, ruhsata veya satış yasağına tabi ürünlere ilişkin ilanların paylaşılması kesinlikle yasaktır.", "Başkalarının telif hakkı, marka hakkı, kişilik hakları veya fikri mülkiyet haklarını ihlal eden içerik ve görseller Fethiyede Ara üzerinde yayınlanamaz."]
+	},
+	{
+		title: "4. İletişim ve Alışveriş Sorumluluğu",
+		paragraphs: ["Kullanıcılar arasındaki tüm mesajlaşmalar, fiyat pazarlıkları, ürün kontrolü, buluşma, teslimat ve alışveriş kararları tamamen ilgili alıcı ve satıcının kendi sorumluluğundadır.", "Fethiyede Ara, kullanıcılar arasında yapılan görüşmelerin, verilen sözlerin veya gerçekleşen alışverişlerin doğruluğunu, kalitesini ya da güvenliğini garanti etmez."]
+	},
+	{
+		title: "5. Ödeme, Sipariş, Kargo ve Aracılık Hizmetinin Bulunmaması",
+		paragraphs: ["Fethiyede Ara bir e-ticaret sitesi değildir. Uygulama içerisinde ödeme alma, sepet, sipariş oluşturma, kargo takibi, güvenli ödeme havuzu veya komisyon sistemi bulunmaz.", "Platform, alım-satım işlemlerine taraf, temsilci veya aracı konumunda değildir."]
+	},
+	{
+		title: "6. Hakaret, Tehdit, Taciz, Dolandırıcılık ve Spam Yasağı",
+		paragraphs: ["Uygulama içi mesajlaşmalarda, ilan metinlerinde ve şikâyet bildirimlerinde hakaret, küfür, tehdit, taciz, nefret söylemi, dolandırıcılık girişimi, yanıltıcı bağlantı paylaşımı veya tekrarlayan istenmeyen mesaj (spam) gönderimi yasaktır.", "Kullanıcılar rahatsızlık veren kişileri sohbet ekranından engelleyebilir ve şikâyet mekanizması üzerinden platform yönetimine bildirebilir."]
+	},
+	{
+		title: "7. Yönetici İncelemesi, Onay, Ret ve Kaldırma Süreci",
+		paragraphs: [
+			"Oluşturulan veya düzenlenen her ilan önizleme aşamasının ardından yönetici incelemesine alınır ve inceleme süresince bekleyen (pending) durumunda kalır. İlanlar yalnızca yönetici onayından sonra genel listede yayınlanır.",
+			"Android uygulamasında ilan gönderimi aşamasında ödüllü reklam adımı uygulanabilir; reklamın izlenmesi yalnızca ilan gönderme akışının bir parçasıdır ve ilanın otomatik olarak onaylanacağı anlamına gelmez.",
+			"Kurallara aykırı, eksik veya uygunsuz bulunan ilanlar yönetici tarafından reddedilebilir, düzenleme istenebilir veya yayından kaldırılabilir."
+		]
+	},
+	{
+		title: "8. Hesap Güvenliği ve Bilgilerin Korunması",
+		paragraphs: ["Kullanıcılar kayıt sırasında belirledikleri e-posta ve şifre bilgilerini gizli tutmakla, şifrelerini üçüncü kişilerle paylaşmamakla ve hesapları üzerinden yapılan tüm işlemlerin güvenliğini korumakla sorumludur.", "Hesabınıza yetkisiz erişim olduğundan şüphelenmeniz halinde şifrenizi Gizlilik ve Güvenlik ayarlarından derhal değiştirmeli ve durumu destek ekibine bildirmelisiniz."]
+	},
+	{
+		title: "9. İhlal Durumunda İlan Kaldırma ve Hesap Kısıtlama Yetkisi",
+		paragraphs: ["Bu Kullanım Şartları’na, yürürlükteki mevzuata veya topluluk güvenliğine aykırı hareket edilmesi halinde Fethiyede Ara yönetimi ilgili ilanı önceden bildirimde bulunmaksızın reddetme, yayından kaldırma ve ilgili hesabı geçici veya kalıcı olarak kısıtlama hakkını saklı tutar."]
+	},
+	{
+		title: "10. Hesap Silme ve Destek Alma Hakları",
+		paragraphs: ["Kullanıcılar diledikleri zaman Ayarlar > Gizlilik ve Güvenlik > Hesabı Sil adımını izleyerek hesaplarını kalıcı olarak silebilirler.", `Kullanım kuralları, ilan inceleme süreçleri, kullanıcı şikâyetleri veya teknik destek konularında ${LEGAL_CONTACT_EMAIL} adresi üzerinden bizimle iletişime geçebilirsiniz.`]
+	}
+];
+var PRIVACY_SECTIONS = [
+	{
+		title: "1. Toplanan Hesap Bilgileri",
+		paragraphs: ["Hesap oluşturma sırasında benzersiz kullanıcı adınız, ad-soyad bilginiz ve e-posta adresiniz toplanır.", "Ad-soyad ve e-posta adresiniz yalnızca hesap yönetimi ve doğrulama amacıyla gizli profil alanında tutulur; diğer kullanıcılara ilanlarda ve sohbetlerde yalnızca kullanıcı adınız gösterilir."]
+	},
+	{
+		title: "2. İlan Bilgileri, İlan Fotoğrafları ve Profil Fotoğrafları",
+		paragraphs: ["Oluşturduğunuz ilanlara ait başlık, açıklama, fiyat, ürün durumu, kategori, seçtiğiniz ilçe/mahalle bilgisi ve yüklediğiniz ilan fotoğrafları ile profilinize eklediğiniz profil fotoğrafı uygulama içinde işlenir.", "Onaylanan ilanlar ve ilgili ilan fotoğrafları platformdaki diğer kullanıcılar tarafından görüntülenebilir."]
+	},
+	{
+		title: "3. Mesajlaşma ve Bildirim Verileri",
+		paragraphs: ["İlan sahipleri ve alıcılar arasında gönderilen uygulama içi mesajlar, okundu/iletişim tercihleri, engellenen kullanıcı kayıtları, şikâyet bildirimleri, kullanıcı bazlı sohbet silme/gizleme kayıtları ve uygulama içi bildirim kayıtları (ilan durumu, yeni mesaj vb.) işlenir.", "Ayrıca oturum ve uygulama tercihleri (örneğin \"Beni hatırla\" e-posta tercihi, bildirim tercihleri, favori ilan kimlikleri ve görüntüleme geçmişi) cihazınızdaki yerel depolamada (localStorage) saklanabilir."]
+	},
+	{
+		title: "4. Firebase Authentication, Cloud Firestore ve Firebase Storage Kullanımı",
+		paragraphs: ["Fethiyede Ara; kullanıcı girişi, kayıt ve şifre sıfırlama işlemleri için Firebase Authentication altyapısını kullanır.", "Hesap kayıtları, ilan verileri, mesajlaşma kayıtları, bildirimler, şikâyetler ve kullanıcı ayarları Cloud Firestore veritabanında; yüklenen ilan ve profil fotoğrafları ise Firebase Storage üzerinde saklanır."]
+	},
+	{
+		title: "5. Google AdMob Banner ve Ödüllü Reklam Entegrasyonu",
+		paragraphs: ["Android uygulamasında reklam gösterimi için Google AdMob SDK (@capacitor-community/admob) aracılığıyla banner reklamlar ve ilan yayınlama aşamasında ödüllü reklamlar sunulur.", "Google AdMob, reklamların yüklenmesi, gösterilmesi, performans ölçümü ve kötüye kullanımın önlenmesi amacıyla cihaz/reklam tanımlayıcıları, IP adresi, ağ bilgileri ve reklam etkileşim verilerini kendi gizlilik politikaları çerçevesinde işleyebilir."]
+	},
+	{
+		title: "6. Verilerin Kullanım Amaçları",
+		paragraphs: ["İşlenen veriler; kullanıcı hesabının oluşturulması ve doğrulanması, ilanların yayınlanması ve yönetici moderasyonunun yürütülmesi, alıcı-satıcı mesajlaşmasının sağlanması, engelleme ve şikâyet mekanizmalarıyla güvenliğin korunması, bildirimlerin iletilmesi ve Android uygulamasında reklam gösteriminin sağlanması amaçlarıyla kullanılır."]
+	},
+	{
+		title: "7. Hizmet Sağlayıcılarla Paylaşım ve Yurt Dışı Veri Aktarımı",
+		paragraphs: [
+			"Uygulamanın teknik altyapısı Google LLC tarafından sağlanan Firebase (Authentication, Cloud Firestore, Firebase Storage) ve Google AdMob servisleri üzerine kuruludur.",
+			"Bu servislerin küresel bulut altyapısı kullanması nedeniyle kişisel verileriniz ve teknik uygulama verileri yurt dışındaki sunuculara aktarılabilir, bu sunucularda işlenebilir ve saklanabilir.",
+			"Onaylanan ilan içerikleri ve kullanıcı adınız uygulamanın doğası gereği diğer kullanıcılar tarafından görülebilir; bunun dışında özel iletişim ve hesap bilgileriniz yetkisiz üçüncü kişilerle paylaşılmaz."
+		]
+	},
+	{
+		title: "8. Hesap Silme, Veri Silme ve Kullanıcı Hakları (KVKK md. 11)",
+		paragraphs: ["Uygulama içindeki Ayarlar > Gizlilik ve Güvenlik > Hesabı Sil bölümünden hesabınızı, aktif ilanlarınızı, yüklediğiniz görselleri ve özel profil/ayar kayıtlarınızı silebilirsiniz. Sohbet silme işlemi ise kullanıcı bazlı olarak kendi hesabınızdan sohbet geçmişini kaldırır.", "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında; kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içi veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini isteme, KVKK md. 7 çerçevesinde silinmesini veya yok edilmesini talep etme, düzeltme/silme işlemlerinin aktarılan üçüncü kişilere bildirilmesini isteme, münhasıran otomatik sistemlerle analiz sonucu aleyhinize bir sonucun ortaya çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme haklarına sahipsiniz."]
+	},
+	{
+		title: "9. Veri Güvenliği, Saklama Süreleri ve Tamamlanması Gereken Hususlar",
+		paragraphs: [
+			"Verileriniz HTTPS/TLS şifreli iletişim, Firebase Authentication kimlik doğrulaması ve Firestore/Storage güvenlik kuralları ile yetkisiz erişime karşı korunur.",
+			"Önemli Hukuki Not: Bu metin uygulama içi gizlilik bilgilendirmesi niteliğindedir ve tek başına 6698 sayılı KVKK’nın 10. maddesi kapsamındaki resmi Aydınlatma Yükümlülüğü metninin yerine geçmez.",
+			"Veri sorumlusunun resmi hukuki kimliği (unvan, açık adres ve iletişim/mersis bilgileri) ile veri kategorilerine göre kesin saklama ve imha süreleri henüz bu metne işlenmemiş olup, yayın öncesinde veri sorumlusu tarafından ayrıca tamamlanması gereken hususlardır."
+		]
+	},
+	{
+		title: "10. İletişim",
+		paragraphs: [`Gizlilik politikası, kişisel veri talepleriniz, veri silme başvurularınız veya KVKK kapsamındaki haklarınızı kullanmak için ${LEGAL_CONTACT_EMAIL} adresine e-posta gönderebilirsiniz.`]
+	}
+];
 // src/screens/AuthScreen.tsx
 var USERNAME_REGEX = /^[a-z0-9_]{3,24}$/;
 var REMEMBER_EMAIL_STORAGE_KEY = "fethiyede_ara_remembered_email";
@@ -57831,19 +57929,29 @@ var AuthScreen = ({ onAuthSuccess, onRegistrationStateChange, initialMode = "log
 							})]
 						}),
 						legalModal === "terms" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "text-[13px] text-white/85 space-y-2.5 leading-relaxed max-h-[55dvh] overflow-y-auto pr-1",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Fethiyede Ara, Fethiye ve çevresindeki kullanıcıların ikinci el ve yeni ürün ilanlarını paylaşabildiği yerel bir ilan platformudur." }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Bu platform bir e-ticaret sitesi değildir; uygulama içi ödeme, sepet, sipariş, kargo veya komisyon sistemi bulunmaz." }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Paylaşılan ilanlar yönetici onayının ardından yayınlanır. Yanıltıcı, yasaklı veya kurallara aykırı ilanlar reddedilebilir." })
-							]
+							className: "text-[13px] text-white/85 space-y-3 leading-relaxed max-h-[55dvh] overflow-y-auto pr-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-white/90",
+								children: "Bu Kullanım Şartları, Fethiyede Ara uygulamasını kullanan tüm üyeler ve ziyaretçiler için geçerli kullanım kurallarını düzenler."
+							}), TERMS_SECTIONS.map((section) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "space-y-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+									className: "font-display text-[13px] font-bold text-[#67E8F9]",
+									children: section.title
+								}), section.paragraphs.map((paragraph, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: paragraph }, idx))]
+							}, section.title))]
 						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "text-[13px] text-white/85 space-y-2.5 leading-relaxed max-h-[55dvh] overflow-y-auto pr-1",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Kayıt sırasında belirlediğiniz kullanıcı adı, ad soyad ve e-posta adresi sonradan değiştirilemez." }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Ad soyad ve e-posta bilgileriniz gizli tutulur; diğer kullanıcılara ilanlarda ve sohbetlerde yalnızca benzersiz kullanıcı adınız gösterilir." }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Hesap verileriniz yalnızca kimlik doğrulama, ilan yönetimi ve platform içi mesajlaşma amacıyla işlenir." })
-							]
+							className: "text-[13px] text-white/85 space-y-3 leading-relaxed max-h-[55dvh] overflow-y-auto pr-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-white/90",
+								children: "Bu Gizlilik Politikası, Fethiyede Ara uygulamasında hangi verilerin hangi teknik altyapı üzerinden işlendiğini ve kullanıcı haklarını açıklar."
+							}), PRIVACY_SECTIONS.map((section) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "space-y-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+									className: "font-display text-[13px] font-bold text-[#67E8F9]",
+									children: section.title
+								}), section.paragraphs.map((paragraph, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: paragraph }, idx))]
+							}, section.title))]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
@@ -66087,7 +66195,7 @@ var NotificationSettingsScreen = ({ uid, settings, onUpdateLocal, onBack, unread
 	});
 };
 var APP_VERSION = "v1.0.0";
-var SUPPORT_EMAIL = "destek@fethiyedeara.com";
+var SUPPORT_EMAIL = LEGAL_CONTACT_EMAIL;
 var AboutScreen = ({ unreadNotifications = 0, onBack, onOpenNotifications, onOpenSettings }) => {
 	const [activeSection, setActiveSection] = (0, import_react.useState)("menu");
 	const [shareFeedback, setShareFeedback] = (0, import_react.useState)("");
@@ -66548,19 +66656,21 @@ var AboutScreen = ({ unreadNotifications = 0, onBack, onOpenNotifications, onOpe
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 								className: "font-display text-base font-bold text-white",
-								children: "Fethiyede Ara Kullanım Kuralları"
+								children: "Fethiyede Ara Kullanım Şartları"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "text-[13px] text-white/90 leading-relaxed",
-								children: "Fethiyede Ara; Fethiye ve çevresindeki kullanıcıların ikinci el ve yeni ürün ilanlarını paylaşabildiği, ilanları inceleyip birbirleriyle doğrudan iletişim kurabildiği yerel bir ilan platformudur."
+								children: "Bu Kullanım Şartları, Fethiyede Ara uygulamasını kullanan tüm üyeler ve ziyaretçiler için geçerli kullanım kurallarını düzenler."
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "pt-2 border-t border-[#22D3EE]/25 space-y-2.5 text-[13px] text-white/85 leading-relaxed",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "• Bu uygulama bir e-ticaret sitesi değildir; uygulama içi ödeme, sepet, sipariş, kargo veya komisyon sistemi bulunmaz." }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "• Yayınlanan tüm ilanlar kullanıcı önizlemesi ve yönetici incelemesinin ardından herkese açık hale gelir." }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "• Yanıltıcı, yasa dışı veya platform kurallarına aykırı ilanlar yayınlanmaz ve kaldırılabilir." })
-								]
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "pt-2 border-t border-[#22D3EE]/25 space-y-3.5 text-[13px] text-white/85 leading-relaxed",
+								children: TERMS_SECTIONS.map((section) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+									className: "space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+										className: "font-display text-[13.5px] font-bold text-[#67E8F9]",
+										children: section.title
+									}), section.paragraphs.map((paragraph, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: paragraph }, idx))]
+								}, section.title))
 							})
 						]
 					})
@@ -66569,17 +66679,26 @@ var AboutScreen = ({ unreadNotifications = 0, onBack, onOpenNotifications, onOpe
 					className: "px-3.5 pt-3 space-y-3",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "relative overflow-hidden rounded-[24px] p-4 sm:p-5 bg-gradient-to-b from-[#1691AD]/65 via-[#064366]/90 to-[#02203E]/96 border-[1.5px] border-[#22D3EE] shadow-[inset_0_2px_8px_rgba(165,243,252,0.4),0_0_16px_rgba(34,211,238,0.32)] space-y-3",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-							className: "font-display text-base font-bold text-white",
-							children: "Kişisel Verilerin Korunması ve Gizlilik"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "space-y-2.5 text-[13px] text-white/90 leading-relaxed",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "• Kullanıcıların ad soyad ve e-posta bilgileri diğer kullanıcılara gösterilmez; ilanlarda ve sohbetlerde yalnızca benzersiz kullanıcı adı görünür." }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "• Hesap bilgileriniz ve mesajlaşma tercihleriniz yalnızca platform hizmetlerinin sağlanması ve güvenliğin korunması amacıyla işlenir." }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "• Gizlilik ve Güvenlik ayarları üzerinden şifre, bildirim, mesajlaşma tercihleri ve hesap silme işlemlerinizi her zaman yönetebilirsiniz." })
-							]
-						})]
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+								className: "font-display text-base font-bold text-white",
+								children: "Fethiyede Ara Gizlilik Politikası"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-[13px] text-white/90 leading-relaxed",
+								children: "Bu Gizlilik Politikası, Fethiyede Ara uygulamasında hangi verilerin hangi teknik altyapı üzerinden işlendiğini ve kullanıcı haklarını açıklar."
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "pt-2 border-t border-[#22D3EE]/25 space-y-3.5 text-[13px] text-white/85 leading-relaxed",
+								children: PRIVACY_SECTIONS.map((section) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+									className: "space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+										className: "font-display text-[13.5px] font-bold text-[#67E8F9]",
+										children: section.title
+									}), section.paragraphs.map((paragraph, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: paragraph }, idx))]
+								}, section.title))
+							})
+						]
 					})
 				}),
 				activeSection === "contact" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", {
