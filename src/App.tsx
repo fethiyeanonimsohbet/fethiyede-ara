@@ -12,6 +12,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { AlertCircle, Loader2, X } from 'lucide-react';
 import { BottomNav } from './components/BottomNav';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { NotificationPopover } from './components/NotificationPopover';
@@ -23,6 +24,10 @@ import {
   subscribeBannerHeight,
   syncNativeAndroidBanner,
 } from './utils/admobBanner';
+import {
+  preloadNativeAndroidRewardedAd,
+  showNativeAndroidRewardedAd,
+} from './utils/admobRewarded';
 import { AdminPanelScreen } from './screens/AdminPanelScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { CategoriesScreen } from './screens/CategoriesScreen';
@@ -129,6 +134,13 @@ function AppContent() {
   const [notifAnnouncementsEnabled, setNotifAnnouncementsEnabled] = useState(true);
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   const [adBannerHeight, setAdBannerHeight] = useState(0);
+  const [rewardedAdBusy, setRewardedAdBusy] = useState(false);
+  const [rewardedAdNotice, setRewardedAdNotice] = useState<{
+    title: string;
+    message: string;
+    isError: boolean;
+  } | null>(null);
+  const rewardedAdFlowRef = useRef(false);
 
   const isAuthenticatedSession = Boolean(
     authReady && currentUser && !needsProfileCompletion && username
@@ -535,7 +547,7 @@ function AppContent() {
     };
   }, [authReady, currentUser, isAdmin]);
 
-  // Route incomplete Google accounts to auth completion, and authenticated users away from splash/auth
+  // Route incomplete profiles to auth, and authenticated users away from splash/auth
   const effectiveScreen: ScreenId =
     authReady && currentUser
       ? needsProfileCompletion
@@ -768,6 +780,73 @@ function AppContent() {
     };
   }, [shouldShowAdBanner, showBottomNav, effectiveScreen, isAdmin]);
 
+  useEffect(() => {
+    if (!isNativeAndroidAdMobSupported()) return;
+    if (!authReady || effectiveScreen === 'splash' || effectiveScreen === 'auth') return;
+    void preloadNativeAndroidRewardedAd();
+  }, [authReady, effectiveScreen]);
+
+  const handleCreateListingWithRewardedAd = async (source: 'home' | 'bottom_nav') => {
+    setNotifPopoverOpen(false);
+    if (rewardedAdFlowRef.current) return;
+
+    if (effectiveScreen === 'create_listing' && !editingListing) {
+      return;
+    }
+
+    if (!isNativeAndroidAdMobSupported()) {
+      setEditingListing(null);
+      if (source === 'home') {
+        navigate('create_listing');
+      } else {
+        setHistory((prev) => [...prev, screen]);
+        setScreen('create_listing');
+        window.scrollTo({ top: 0 });
+      }
+      return;
+    }
+
+    rewardedAdFlowRef.current = true;
+    setRewardedAdBusy(true);
+    setRewardedAdNotice(null);
+
+    try {
+      const result = await showNativeAndroidRewardedAd();
+      if (result.outcome === 'rewarded') {
+        setEditingListing(null);
+        if (source === 'home') {
+          navigate('create_listing');
+        } else {
+          setHistory((prev) => [...prev, screen]);
+          setScreen('create_listing');
+          window.scrollTo({ top: 0 });
+        }
+        return;
+      }
+
+      if (result.outcome === 'cancelled') {
+        setRewardedAdNotice({
+          title: 'Reklam Tamamlanmadı',
+          message:
+            'İlan oluşturma ekranına geçebilmek için ödüllü reklamı sonuna kadar izlemeniz gerekir.',
+          isError: false,
+        });
+        return;
+      }
+
+      if (result.outcome === 'error') {
+        setRewardedAdNotice({
+          title: 'Reklam Yüklenemedi',
+          message: result.message,
+          isError: true,
+        });
+      }
+    } finally {
+      rewardedAdFlowRef.current = false;
+      setRewardedAdBusy(false);
+    }
+  };
+
   if (!authReady) {
     return <div className="min-h-[100dvh] w-full bg-[#011D41]" />;
   }
@@ -796,9 +875,8 @@ function AppContent() {
 
       {effectiveScreen === 'auth' && (
         <AuthScreen
-          key={needsProfileCompletion ? 'complete_google' : authInitialMode}
+          key={authInitialMode}
           initialMode={authInitialMode}
-          pendingGoogleUser={needsProfileCompletion ? currentUser : null}
           onRegistrationStateChange={(inProgress) => {
             registrationInProgressRef.current = inProgress;
           }}
@@ -847,10 +925,8 @@ function AppContent() {
           onOpenNotifications={toggleNotifPopover}
           onOpenSettings={() => navigate('settings')}
           onSelectListing={handleOpenListing}
-          onCreateListing={() => {
-            setEditingListing(null);
-            navigate('create_listing');
-          }}
+          onCreateListing={() => void handleCreateListingWithRewardedAd('home')}
+          createListingDisabled={rewardedAdBusy}
         />
       )}
 
@@ -1143,6 +1219,7 @@ function AppContent() {
           showAdminTab={Boolean(
             authReady && currentUser && currentUser.uid === AUTHORIZED_ADMIN_UID && isAdmin
           )}
+          disableCreateListing={rewardedAdBusy}
           variant={
             effectiveScreen === 'home' ||
             effectiveScreen === 'categories' ||
@@ -1160,7 +1237,8 @@ function AppContent() {
               return;
             }
             if (target === 'create_listing') {
-              setEditingListing(null);
+              void handleCreateListingWithRewardedAd('bottom_nav');
+              return;
             }
             if (target === 'messages') {
               setActiveConversationId(null);
@@ -1171,6 +1249,66 @@ function AppContent() {
             setScreen(target);
           }}
         />
+      )}
+
+      {rewardedAdBusy && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="rounded-2xl bg-[#042143] border border-[#22D3EE]/60 shadow-[0_14px_36px_rgba(0,0,0,0.6)] px-5 py-4 flex items-center gap-3 text-white">
+            <Loader2 className="w-5 h-5 text-[#22D3EE] animate-spin shrink-0" />
+            <span className="text-sm font-semibold">Ödüllü reklam hazırlanıyor...</span>
+          </div>
+        </div>
+      )}
+
+      {rewardedAdNotice && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="rewarded-ad-notice-title"
+            className="w-full max-w-sm rounded-[22px] bg-[#042143] border border-[#22D3EE]/60 shadow-[0_16px_42px_rgba(0,0,0,0.65)] p-5 space-y-4 text-white"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle
+                  className={`w-5 h-5 shrink-0 ${
+                    rewardedAdNotice.isError ? 'text-red-400' : 'text-[#FBBF24]'
+                  }`}
+                />
+                <h2
+                  id="rewarded-ad-notice-title"
+                  className="font-display text-base font-bold text-white"
+                >
+                  {rewardedAdNotice.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Kapat"
+                onClick={() => setRewardedAdNotice(null)}
+                className="w-8 h-8 rounded-full bg-[#062B52] border border-[#22D3EE]/40 flex items-center justify-center text-white/80 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+              {rewardedAdNotice.message}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setRewardedAdNotice(null)}
+              className="w-full min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all"
+            >
+              Tamam
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

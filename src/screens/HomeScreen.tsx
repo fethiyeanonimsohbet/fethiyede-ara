@@ -41,6 +41,7 @@ interface HomeScreenProps {
   onOpenSettings: () => void;
   onSelectListing: (listing: Listing) => void;
   onCreateListing: () => void;
+  createListingDisabled?: boolean;
 }
 
 interface HomeListingCardProps {
@@ -161,6 +162,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenSettings,
   onSelectListing,
   onCreateListing,
+  createListingDisabled = false,
 }) => {
   const [searchText, setSearchText] = useState('');
   const favoritesKey = `fethiyede_ara_favorites_${currentUid ?? 'guest'}`;
@@ -434,8 +436,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </p>
               <button
                 type="button"
+                disabled={createListingDisabled}
                 onClick={onCreateListing}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF9F0A] via-[#F97316] to-[#EA580C] text-white text-sm font-bold shadow-[0_4px_14px_rgba(249,115,22,0.35)] active:scale-95 transition-all"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF9F0A] via-[#F97316] to-[#EA580C] text-white text-sm font-bold shadow-[0_4px_14px_rgba(249,115,22,0.35)] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <Plus className="w-4 h-4" />
                 İlan Oluştur

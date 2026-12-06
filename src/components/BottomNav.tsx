@@ -8,6 +8,7 @@ interface BottomNavProps {
   unreadMessages?: number;
   variant?: 'light' | 'dark';
   showAdminTab?: boolean;
+  disableCreateListing?: boolean;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
@@ -16,6 +17,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   unreadMessages = 0,
   variant = 'light',
   showAdminTab = false,
+  disableCreateListing = false,
 }) => {
   const isDark = variant === 'dark';
 
@@ -62,8 +64,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               <button
                 key={item.id}
                 type="button"
+                disabled={disableCreateListing}
                 onClick={() => onNavigate(item.id)}
-                className={`flex flex-col items-center justify-center min-w-0 min-h-[48px] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] rounded-xl ${
+                className={`flex flex-col items-center justify-center min-w-0 min-h-[48px] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] rounded-xl disabled:opacity-60 disabled:cursor-not-allowed ${
                   showAdminTab ? 'px-0.5' : 'px-1'
                 }`}
               >

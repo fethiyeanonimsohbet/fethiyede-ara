@@ -7,11 +7,10 @@ import {
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   User,
 } from 'firebase/auth';
-import { doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import {
   AlertCircle,
   ArrowRight,
@@ -25,16 +24,15 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 
-type AuthMode = 'login' | 'register' | 'forgot' | 'complete_google';
+type AuthMode = 'login' | 'register' | 'forgot';
 type LegalDocType = 'terms' | 'privacy' | null;
 
 interface AuthScreenProps {
   onBack: () => void;
   onAuthSuccess: () => Promise<void> | void;
   onRegistrationStateChange?: (inProgress: boolean) => void;
-  pendingGoogleUser?: User | null;
   initialMode?: AuthMode;
 }
 
@@ -117,10 +115,6 @@ function mapAuthError(err: unknown): string {
       return 'Lütfen geçerli bir e-posta adresi girin.';
     case 'auth/operation-not-allowed':
       return 'Bu giriş yöntemi Firebase Authentication ayarlarında henüz etkinleştirilmemiş.';
-    case 'auth/popup-closed-by-user':
-      return 'Google giriş penceresi kapatıldı.';
-    case 'auth/popup-blocked':
-      return 'Tarayıcınız giriş penceresini engelledi. Lütfen açılır pencerelere izin verin.';
     case 'auth/network-request-failed':
       return 'İnternet bağlantısı sağlanamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.';
     case 'auth/too-many-requests':
@@ -141,44 +135,21 @@ function mapAuthError(err: unknown): string {
   }
 }
 
-const GoogleLogoIcon: React.FC = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5 shrink-0">
-    <path
-      fill="#4285F4"
-      d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
-    />
-    <path
-      fill="#34A853"
-      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
-    />
-    <path
-      fill="#FBBC05"
-      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-    />
-    <path
-      fill="#EA4335"
-      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-    />
-  </svg>
-);
-
 export const AuthScreen: React.FC<AuthScreenProps> = ({
   onAuthSuccess,
   onRegistrationStateChange,
-  pendingGoogleUser = null,
   initialMode = 'login',
 }) => {
-  const [mode, setMode] = useState<AuthMode>(pendingGoogleUser ? 'complete_google' : initialMode);
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [rememberMe, setRememberMe] = useState<boolean>(() => readRememberMePreference());
   const [email, setEmail] = useState<string>(() => {
-    if (pendingGoogleUser?.email) return pendingGoogleUser.email;
     if (initialMode === 'login') return readRememberedEmail();
     return '';
   });
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [username, setUsername] = useState('');
-  const [fullName, setFullName] = useState(pendingGoogleUser?.displayName ?? '');
+  const [fullName, setFullName] = useState('');
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -197,7 +168,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     cleanUsername: string,
     cleanFullName: string,
     cleanEmail: string,
-    provider: 'password' | 'google'
+    provider: 'password'
   ) => {
     const usernameRef = doc(db, 'usernames', cleanUsername);
     const userRef = doc(db, 'users', user.uid);
@@ -342,73 +313,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
       if (err instanceof Error && err.message === 'USERNAME_TAKEN') {
         setError('Bu kullanıcı adı zaten alınmış. Lütfen başka bir kullanıcı adı seçin.');
-      } else {
-        setError(mapAuthError(err));
-      }
-    } finally {
-      onRegistrationStateChange?.(false);
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    setError('');
-    setSuccessMsg('');
-    setLoading(true);
-    onRegistrationStateChange?.(true);
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const profileSnap = await getDoc(doc(db, 'users', result.user.uid));
-      if (profileSnap.exists()) {
-        onRegistrationStateChange?.(false);
-        await onAuthSuccess();
-      } else {
-        onRegistrationStateChange?.(false);
-        setFullName(result.user.displayName ?? '');
-        setEmail(result.user.email ?? '');
-        setMode('complete_google');
-      }
-    } catch (err) {
-      onRegistrationStateChange?.(false);
-      setError(mapAuthError(err));
-    } finally {
-      onRegistrationStateChange?.(false);
-      setLoading(false);
-    }
-  };
-
-  const handleCompleteGoogleProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    const currentUser = pendingGoogleUser ?? auth.currentUser;
-    if (!currentUser) {
-      setError('Oturum bulunamadı. Lütfen yeniden giriş yapın.');
-      setMode('login');
-      return;
-    }
-    const cleanUsername = normalizeUsername(username);
-    const cleanFullName = fullName.trim();
-    const cleanEmail = (currentUser.email ?? email).trim();
-
-    if (!USERNAME_REGEX.test(cleanUsername)) {
-      setError('Kullanıcı adı 3-24 karakter olmalı; yalnızca küçük harf, rakam ve _ içermelidir.');
-      return;
-    }
-    if (cleanFullName.length < 2 || cleanFullName.length > 80) {
-      setError('Ad soyad 2 ile 80 karakter arasında olmalıdır.');
-      return;
-    }
-
-    setLoading(true);
-    onRegistrationStateChange?.(true);
-    try {
-      await reserveAndSaveProfile(currentUser, cleanUsername, cleanFullName, cleanEmail, 'google');
-      onRegistrationStateChange?.(false);
-      await onAuthSuccess();
-    } catch (err) {
-      onRegistrationStateChange?.(false);
-      if (err instanceof Error && err.message === 'USERNAME_TAKEN') {
-        setError('Bu kullanıcı adı zaten kullanılıyor. Lütfen başka bir kullanıcı adı seçin.');
       } else {
         setError(mapAuthError(err));
       }
@@ -718,22 +622,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <ArrowRight className="w-5 h-5 stroke-[2.5]" />
                   <span>{loading ? 'Giriş yapılıyor...' : 'Giriş Yap'}</span>
                 </button>
-
-                <div className="flex items-center gap-3 py-0.5">
-                  <span className="h-px flex-1 bg-white/25" />
-                  <span className="text-[13px] font-medium text-white/85">veya</span>
-                  <span className="h-px flex-1 bg-white/25" />
-                </div>
-
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handleGoogleSignIn}
-                  className="w-full min-h-[48px] rounded-full bg-white hover:bg-slate-100 disabled:opacity-60 text-[#0F1E3A] font-bold text-[15px] flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
-                >
-                  <GoogleLogoIcon />
-                  <span>Google ile Giriş Yap</span>
-                </button>
               </form>
             )}
 
@@ -887,22 +775,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <UserPlus className="w-5 h-5 stroke-[2.2]" />
                   <span>{loading ? 'Hesap oluşturuluyor...' : 'Kayıt Ol'}</span>
                 </button>
-
-                <div className="flex items-center gap-3 py-0.5">
-                  <span className="h-px flex-1 bg-white/25" />
-                  <span className="text-[13px] font-medium text-white/85">veya</span>
-                  <span className="h-px flex-1 bg-white/25" />
-                </div>
-
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handleGoogleSignIn}
-                  className="w-full min-h-[48px] rounded-full bg-white hover:bg-slate-100 disabled:opacity-60 text-[#0F1E3A] font-bold text-[15px] flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
-                >
-                  <GoogleLogoIcon />
-                  <span>Google ile Kayıt Ol</span>
-                </button>
               </form>
             )}
 
@@ -947,57 +819,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   className="w-full min-h-[44px] text-[13.5px] font-semibold text-[#22D3EE] hover:text-[#67E8F9] transition-colors"
                 >
                   Giriş ekranına dön
-                </button>
-              </form>
-            )}
-
-            {/* COMPLETE GOOGLE PROFILE FORM */}
-            {mode === 'complete_google' && (
-              <form onSubmit={handleCompleteGoogleProfile} className="space-y-3.5">
-                <div>
-                  <h2 className="font-display text-lg font-bold text-white mb-1">
-                    Hesabı Tamamla
-                  </h2>
-                  <p className="text-[13px] text-white/80 leading-relaxed">
-                    Devam etmek için benzersiz bir kullanıcı adı ve ad soyad belirleyin. Bu
-                    bilgiler kayıt sonrasında değiştirilemez; diğer kullanıcılar yalnızca kullanıcı
-                    adınızı görür.
-                  </p>
-                </div>
-
-                <div className="relative">
-                  <UserIcon className="w-[18px] h-[18px] text-white/90 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    required
-                    aria-label="Kullanıcı Adı"
-                    value={username}
-                    onChange={(e) => setUsername(normalizeUsername(e.target.value))}
-                    placeholder="Kullanıcı Adı"
-                    className={`${inputBaseClass} pl-11 pr-4`}
-                  />
-                </div>
-
-                <div className="relative">
-                  <UserIcon className="w-[18px] h-[18px] text-white/90 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    required
-                    maxLength={80}
-                    aria-label="Ad Soyad"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Ad Soyad"
-                    className={`${inputBaseClass} pl-11 pr-4`}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full min-h-[50px] rounded-full bg-gradient-to-r from-[#FF9F0A] via-[#F97316] to-[#EA580C] hover:brightness-105 disabled:opacity-60 text-white font-bold text-[15.5px] shadow-[0_6px_20px_rgba(249,115,22,0.35)] active:scale-[0.98] transition-all"
-                >
-                  {loading ? 'Kaydediliyor...' : 'Profili Tamamla ve Başla'}
                 </button>
               </form>
             )}

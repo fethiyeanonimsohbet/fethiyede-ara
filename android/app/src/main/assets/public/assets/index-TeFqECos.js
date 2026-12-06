@@ -20279,43 +20279,6 @@ var AbstractPopupRedirectOperation = class {
 */
 var _POLL_WINDOW_CLOSE_TIMEOUT = new Delay(2e3, 1e4);
 /**
-* Authenticates a Firebase client using a popup-based OAuth authentication flow.
-*
-* @remarks
-* If succeeds, returns the signed in user along with the provider's credential. If sign in was
-* unsuccessful, returns an error object containing additional information about the error.
-*
-* This method does not work in a Node.js environment or with {@link Auth} instances created with a
-* {@link @firebase/app#FirebaseServerApp}.
-*
-* @example
-* ```javascript
-* // Sign in using a popup.
-* const provider = new FacebookAuthProvider();
-* const result = await signInWithPopup(auth, provider);
-*
-* // The signed-in user info.
-* const user = result.user;
-* // This gives you a Facebook Access Token.
-* const credential = provider.credentialFromResult(auth, result);
-* const token = credential.accessToken;
-* ```
-*
-* @param auth - The {@link Auth} instance.
-* @param provider - The provider to authenticate. The provider has to be an {@link OAuthProvider}.
-* Non-OAuth providers like {@link EmailAuthProvider} will throw an error.
-* @param resolver - An instance of {@link PopupRedirectResolver}, optional
-* if already supplied to {@link initializeAuth} or provided by {@link getAuth}.
-*
-* @public
-*/
-async function signInWithPopup(auth, provider, resolver) {
-	if (_isFirebaseServerApp(auth.app)) return Promise.reject(_createError(auth, "operation-not-supported-in-this-environment"));
-	const authInternal = _castAuth(auth);
-	_assertInstanceOf(auth, provider, FederatedAuthProvider);
-	return new PopupOperation(authInternal, "signInViaPopup", provider, _withDefaultResolver(authInternal, resolver)).executeNotNull();
-}
-/**
 * Reauthenticates the current user with the specified {@link OAuthProvider} using a pop-up based
 * OAuth flow.
 *
@@ -48717,6 +48680,58 @@ function __PRIVATE_validateNewFieldFilter(e, t) {
 * See the License for the specific language governing permissions and
 * limitations under the License.
 */
+/**
+* A write batch, used to perform multiple writes as a single atomic unit.
+*
+* A `WriteBatch` object can be acquired by calling {@link writeBatch}. It
+* provides methods for adding writes to the write batch. None of the writes
+* will be committed (or visible locally) until {@link WriteBatch.commit} is
+* called.
+*/
+var WriteBatch = class {
+	/** @hideconstructor */
+	constructor(e, t) {
+		this._firestore = e, this._commitHandler = t, this._mutations = [], this._committed = false, this._dataReader = da(e);
+	}
+	set(e, t, n) {
+		this._verifyNotCommitted();
+		const r = __PRIVATE_validateReference(e, this._firestore), s = __PRIVATE_applyFirestoreDataConverter(r.converter, t, n), a = __PRIVATE_parseSetData(this._dataReader, "WriteBatch.set", r._key, s, null !== r.converter, n);
+		return this._mutations.push(a.toMutation(r._key, Precondition.none())), this;
+	}
+	update(e, t, n, ...r) {
+		this._verifyNotCommitted();
+		const s = __PRIVATE_validateReference(e, this._firestore);
+		let a;
+		return a = "string" == typeof (t = getModularInstance(t)) || t instanceof FieldPath ? __PRIVATE_parseUpdateVarargs(this._dataReader, "WriteBatch.update", s._key, t, n, r) : __PRIVATE_parseUpdateData(this._dataReader, "WriteBatch.update", s._key, t), this._mutations.push(a.toMutation(s._key, Precondition.exists(true))), this;
+	}
+	/**
+	* Deletes the document referred to by the provided {@link DocumentReference}.
+	*
+	* @param documentRef - A reference to the document to be deleted.
+	* @returns This `WriteBatch` instance. Used for chaining method calls.
+	*/ delete(e) {
+		this._verifyNotCommitted();
+		const t = __PRIVATE_validateReference(e, this._firestore);
+		return this._mutations = this._mutations.concat(new __PRIVATE_DeleteMutation(t._key, Precondition.none())), this;
+	}
+	/**
+	* Commits all of the writes in this write batch as a single atomic unit.
+	*
+	* The result of these writes will only be reflected in document reads that
+	* occur after the returned promise resolves. If the client is offline, the
+	* write fails. If you would like to see local modifications or buffer writes
+	* until the client is online, use the full Firestore SDK.
+	*
+	* @returns A `Promise` resolved once all of the writes in the batch have been
+	* successfully written to the backend as an atomic unit (note that it won't
+	* resolve while you're offline).
+	*/ commit() {
+		return this._verifyNotCommitted(), this._committed = true, this._mutations.length > 0 ? this._commitHandler(this._mutations) : Promise.resolve();
+	}
+	_verifyNotCommitted() {
+		if (this._committed) throw new J(K.FAILED_PRECONDITION, "A write batch can no longer be used after commit() has been called.");
+	}
+};
 function __PRIVATE_validateReference(e, t) {
 	if ((e = getModularInstance(e)).firestore !== t) throw new J(K.INVALID_ARGUMENT, "Provided document reference is from a different Firestore instance.");
 	return e;
@@ -49026,6 +49041,9 @@ function onSnapshot(e, ...t) {
 */ function __PRIVATE_convertToDocSnapshot(e, t, n) {
 	const r = n.docs.get(t._key);
 	return new DocumentSnapshot(e, new pa(e), t._key, r, new SnapshotMetadata(n.hasPendingWrites, n.fromCache), t.converter);
+}
+function writeBatch(e) {
+	return e = ua(e, fa), ha(e), new WriteBatch(e, ((t) => executeWrite(e, t)));
 }
 /**
 * @license
@@ -49992,6 +50010,16 @@ var List = createLucideIcon("list", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var LoaderCircle = createLucideIcon("loader-circle", [["path", {
+	d: "M21 12a9 9 0 1 1-6.219-8.56",
+	key: "13zald"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Lock = createLucideIcon("lock", [["rect", {
 	width: "18",
 	height: "11",
@@ -50614,7 +50642,7 @@ var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((expor
 var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = require_react_jsx_runtime_production();
 })))();
-var BottomNav = ({ activeScreen, onNavigate, unreadMessages = 0, variant = "light", showAdminTab = false }) => {
+var BottomNav = ({ activeScreen, onNavigate, unreadMessages = 0, variant = "light", showAdminTab = false, disableCreateListing = false }) => {
 	const isDark = variant === "dark";
 	const items = [
 		{
@@ -50661,8 +50689,9 @@ var BottomNav = ({ activeScreen, onNavigate, unreadMessages = 0, variant = "ligh
 				const labelSizeClass = showAdminTab ? "text-[9.5px] sm:text-[10.5px]" : "text-[10.5px]";
 				if (item.isPrimaryCta) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
+					disabled: disableCreateListing,
 					onClick: () => onNavigate(item.id),
-					className: `flex flex-col items-center justify-center min-w-0 min-h-[48px] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] rounded-xl ${showAdminTab ? "px-0.5" : "px-1"}`,
+					className: `flex flex-col items-center justify-center min-w-0 min-h-[48px] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] rounded-xl disabled:opacity-60 disabled:cursor-not-allowed ${showAdminTab ? "px-0.5" : "px-1"}`,
 					children: [isDark ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 						className: `-mt-5 rounded-full bg-gradient-to-br from-[#FFAE19] via-[#F97316] to-[#EA580C] border-2 border-[#FED7AA]/75 shadow-[0_0_18px_rgba(249,115,22,0.75)] flex items-center justify-center text-white transition-transform active:scale-95 ${showAdminTab ? "w-11 h-11 sm:w-12 sm:h-12" : "w-12 h-12"}`,
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
@@ -53388,8 +53417,7 @@ var firebase_applet_config_default = {
 var FIRESTORE_DATABASE_ID = "(default)";
 var app = initializeApp(firebase_applet_config_default);
 var auth = getAuth(app);
-var googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: "select_account" });
+new GoogleAuthProvider().setCustomParameters({ prompt: "select_account" });
 var db = getFirestore(app, FIRESTORE_DATABASE_ID);
 var storage = getStorage(app, `gs://${firebase_applet_config_default.storageBucket || "fethiyede-ara.firebasestorage.app"}`);
 storage.maxUploadRetryTime = 8e3;
@@ -54387,7 +54415,7 @@ function measureBottomNavClearanceDp() {
 	const clearanceAboveSafeArea = Math.max(0, visualHeightFromBottom - safeBottom);
 	return Math.ceil(clearanceAboveSafeArea + 4);
 }
-var admobModulePromise = null;
+var admobModulePromise$1 = null;
 var initialized = false;
 var listenersAttached = false;
 var bannerShown = false;
@@ -54402,10 +54430,10 @@ function updateHeight(nextHeight) {
 	setBannerHeightCssVar(normalized);
 	heightSubscriber?.(normalized);
 }
-async function getAdMobModule() {
+async function getAdMobModule$1() {
 	if (!isNativeAndroidAdMobSupported()) return null;
-	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-ByH7QHWH.js"), []);
-	return admobModulePromise;
+	if (!admobModulePromise$1) admobModulePromise$1 = __vitePreload(() => import("./esm-BoR4Wsf1.js"), []);
+	return admobModulePromise$1;
 }
 async function ensureInitialized(AdMob, events) {
 	if (!listenersAttached) {
@@ -54455,7 +54483,7 @@ function syncNativeAndroidBanner(options) {
 	}
 	const targetMarginDp = Math.max(0, Math.round(options.marginDp));
 	operationQueue = operationQueue.then(async () => {
-		const mod = await getAdMobModule();
+		const mod = await getAdMobModule$1();
 		if (!mod) return;
 		const { AdMob, BannerAdPluginEvents, BannerAdPosition, BannerAdSize } = mod;
 		if (!options.visible) {
@@ -54503,7 +54531,7 @@ async function cleanupNativeAndroidBanner() {
 		return;
 	}
 	try {
-		const mod = await getAdMobModule();
+		const mod = await getAdMobModule$1();
 		if (mod && bannerShown) await mod.AdMob.removeBanner().catch(() => void 0);
 		for (const handle of listenerHandles) await handle.remove().catch(() => void 0);
 	} finally {
@@ -54512,6 +54540,199 @@ async function cleanupNativeAndroidBanner() {
 		bannerShown = false;
 		lastMarginDp = null;
 		updateHeight(0);
+	}
+}
+// src/utils/admobRewarded.ts
+var ADMOB_REWARDED_AD_UNIT_ID = "ca-app-pub-6360706609012141/7234636846";
+var PREPARE_TIMEOUT_MS = 2e4;
+function isNativeAndroidRewardedSupported() {
+	if (typeof window === "undefined") return false;
+	try {
+		return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+	} catch {
+		return false;
+	}
+}
+var admobModulePromise = null;
+var initializePromise = null;
+var preparedAdReady = false;
+var activePreparePromise = null;
+var flowInProgress = false;
+async function getAdMobModule() {
+	if (!isNativeAndroidRewardedSupported()) return null;
+	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-BoR4Wsf1.js"), []);
+	return admobModulePromise;
+}
+async function ensureRewardedInitialized(AdMob) {
+	if (initializePromise) return initializePromise;
+	initializePromise = AdMob.initialize({ initializeForTesting: false }).then(() => true).catch((err) => {
+		console.warn("AdMob rewarded initialize error:", err);
+		initializePromise = null;
+		return false;
+	});
+	return initializePromise;
+}
+function withTimeout(promise, timeoutMs, label) {
+	return new Promise((resolve, reject) => {
+		const timer = window.setTimeout(() => {
+			reject(/* @__PURE__ */ new Error(`admob_timeout:${label}`));
+		}, timeoutMs);
+		promise.then((val) => {
+			window.clearTimeout(timer);
+			resolve(val);
+		}, (err) => {
+			window.clearTimeout(timer);
+			reject(err);
+		});
+	});
+}
+async function prepareRewardedAdInternal() {
+	if (!isNativeAndroidRewardedSupported()) return false;
+	if (preparedAdReady) return true;
+	if (activePreparePromise) return activePreparePromise;
+	activePreparePromise = (async () => {
+		try {
+			const mod = await getAdMobModule();
+			if (!mod) return false;
+			const { AdMob } = mod;
+			if (!await ensureRewardedInitialized(AdMob)) return false;
+			await withTimeout(AdMob.prepareRewardVideoAd({
+				adId: ADMOB_REWARDED_AD_UNIT_ID,
+				isTesting: false
+			}), PREPARE_TIMEOUT_MS, "prepareRewardVideoAd");
+			preparedAdReady = true;
+			return true;
+		} catch (err) {
+			console.warn("AdMob rewarded prepare error:", err);
+			preparedAdReady = false;
+			return false;
+		} finally {
+			activePreparePromise = null;
+		}
+	})();
+	return activePreparePromise;
+}
+function preloadNativeAndroidRewardedAd() {
+	if (!isNativeAndroidRewardedSupported()) return Promise.resolve(false);
+	if (flowInProgress) return Promise.resolve(preparedAdReady);
+	return prepareRewardedAdInternal();
+}
+function getErrorCode$1(err) {
+	if (typeof err === "object" && err !== null && "code" in err) return String(err.code ?? "");
+	return "";
+}
+function getErrorMessage(err) {
+	if (err instanceof Error) return err.message;
+	if (typeof err === "object" && err !== null && "message" in err) return String(err.message ?? "");
+	return String(err ?? "");
+}
+async function runSingleRewardedShow(mod) {
+	const { AdMob, RewardAdPluginEvents } = mod;
+	const handles = [];
+	let rewardEarned = false;
+	let earnedReward = {
+		type: "reward",
+		amount: 1
+	};
+	let settled = false;
+	const cleanupListeners = async () => {
+		const toRemove = handles.splice(0, handles.length);
+		await Promise.all(toRemove.map((h) => h.remove().catch(() => void 0)));
+	};
+	return new Promise((resolve) => {
+		const finish = (result) => {
+			if (settled) return;
+			settled = true;
+			cleanupListeners().finally(() => {
+				resolve(result);
+			});
+		};
+		const setupAndShow = async () => {
+			try {
+				const rewardHandle = await AdMob.addListener(RewardAdPluginEvents.Rewarded, (reward) => {
+					if (settled || rewardEarned) return;
+					rewardEarned = true;
+					earnedReward = reward ?? {
+						type: "reward",
+						amount: 1
+					};
+				});
+				handles.push(rewardHandle);
+				const dismissedHandle = await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
+					window.setTimeout(() => {
+						if (rewardEarned) finish({
+							outcome: "rewarded",
+							reward: earnedReward
+						});
+						else finish({ outcome: "cancelled" });
+					}, 0);
+				});
+				handles.push(dismissedHandle);
+				const failedShowHandle = await AdMob.addListener(RewardAdPluginEvents.FailedToShow, (err) => {
+					console.warn("AdMob rewarded FailedToShow:", err);
+					finish({
+						outcome: "error",
+						message: "Ödüllü reklam gösterilemedi. Lütfen birkaç saniye sonra tekrar deneyin."
+					});
+				});
+				handles.push(failedShowHandle);
+				await AdMob.showRewardVideoAd({ adId: ADMOB_REWARDED_AD_UNIT_ID });
+			} catch (err) {
+				const code = getErrorCode$1(err);
+				const msg = getErrorMessage(err);
+				if (code === "REWARDED_AD_CANCELLED" || msg.includes("dismissed before earning")) {
+					finish({ outcome: "cancelled" });
+					return;
+				}
+				console.warn("AdMob showRewardVideoAd error:", err);
+				finish({
+					outcome: "error",
+					message: "Ödüllü reklam şu anda gösterilemedi. Lütfen internet bağlantınızı kontrol edip tekrar deneyin."
+				});
+			}
+		};
+		setupAndShow();
+	});
+}
+async function showNativeAndroidRewardedAd() {
+	if (!isNativeAndroidRewardedSupported()) return {
+		outcome: "error",
+		message: "Ödüllü reklam yalnızca Android uygulamasında desteklenir."
+	};
+	if (flowInProgress) return { outcome: "busy" };
+	flowInProgress = true;
+	try {
+		const mod = await getAdMobModule();
+		if (!mod) return {
+			outcome: "error",
+			message: "Reklam modülü başlatılamadı. Lütfen tekrar deneyin."
+		};
+		let isReady = preparedAdReady ? true : await prepareRewardedAdInternal();
+		if (!isReady) return {
+			outcome: "error",
+			message: "Ödüllü reklam yüklenemedi. Lütfen internet bağlantınızı kontrol edip tekrar deneyin."
+		};
+		preparedAdReady = false;
+		let result = await runSingleRewardedShow(mod);
+		if (result.outcome === "error") {
+			isReady = await prepareRewardedAdInternal();
+			if (isReady) {
+				preparedAdReady = false;
+				result = await runSingleRewardedShow(mod);
+			}
+		}
+		return result;
+	} catch (err) {
+		console.warn("AdMob rewarded flow unexpected error:", err);
+		return {
+			outcome: "error",
+			message: "Ödüllü reklam sırasında bir hata oluştu. Lütfen tekrar deneyin."
+		};
+	} finally {
+		flowInProgress = false;
+		window.setTimeout(() => {
+			if (!flowInProgress) preloadNativeAndroidRewardedAd();
+		}, 300);
 	}
 }
 var CATEGORIES = [
@@ -56797,8 +57018,6 @@ function mapAuthError(err) {
 		case "auth/weak-password": return "Şifre en az 6 karakter olmalıdır.";
 		case "auth/invalid-email": return "Lütfen geçerli bir e-posta adresi girin.";
 		case "auth/operation-not-allowed": return "Bu giriş yöntemi Firebase Authentication ayarlarında henüz etkinleştirilmemiş.";
-		case "auth/popup-closed-by-user": return "Google giriş penceresi kapatıldı.";
-		case "auth/popup-blocked": return "Tarayıcınız giriş penceresini engelledi. Lütfen açılır pencerelere izin verin.";
 		case "auth/network-request-failed": return "İnternet bağlantısı sağlanamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.";
 		case "auth/too-many-requests": return "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.";
 		default: {
@@ -56809,41 +57028,17 @@ function mapAuthError(err) {
 		}
 	}
 }
-var GoogleLogoIcon = () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-	"aria-hidden": "true",
-	viewBox: "0 0 24 24",
-	className: "w-5 h-5 shrink-0",
-	children: [
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-			fill: "#4285F4",
-			d: "M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
-		}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-			fill: "#34A853",
-			d: "M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
-		}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-			fill: "#FBBC05",
-			d: "M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-		}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-			fill: "#EA4335",
-			d: "M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-		})
-	]
-});
-var AuthScreen = ({ onAuthSuccess, onRegistrationStateChange, pendingGoogleUser = null, initialMode = "login" }) => {
-	const [mode, setMode] = (0, import_react.useState)(pendingGoogleUser ? "complete_google" : initialMode);
+var AuthScreen = ({ onAuthSuccess, onRegistrationStateChange, initialMode = "login" }) => {
+	const [mode, setMode] = (0, import_react.useState)(initialMode);
 	const [rememberMe, setRememberMe] = (0, import_react.useState)(() => readRememberMePreference());
 	const [email, setEmail] = (0, import_react.useState)(() => {
-		if (pendingGoogleUser?.email) return pendingGoogleUser.email;
 		if (initialMode === "login") return readRememberedEmail();
 		return "";
 	});
 	const [password, setPassword] = (0, import_react.useState)("");
 	const [confirmPassword, setConfirmPassword] = (0, import_react.useState)("");
 	const [username, setUsername] = (0, import_react.useState)("");
-	const [fullName, setFullName] = (0, import_react.useState)(pendingGoogleUser?.displayName ?? "");
+	const [fullName, setFullName] = (0, import_react.useState)("");
 	const [acceptedTerms, setAcceptedTerms] = (0, import_react.useState)(false);
 	const [showPassword, setShowPassword] = (0, import_react.useState)(false);
 	const [showConfirmPassword, setShowConfirmPassword] = (0, import_react.useState)(false);
@@ -56965,65 +57160,6 @@ var AuthScreen = ({ onAuthSuccess, onRegistrationStateChange, pendingGoogleUser 
 			onRegistrationStateChange?.(false);
 			if (createdUser) await cleanupIncompleteAuthUser(createdUser);
 			if (err instanceof Error && err.message === "USERNAME_TAKEN") setError("Bu kullanıcı adı zaten alınmış. Lütfen başka bir kullanıcı adı seçin.");
-			else setError(mapAuthError(err));
-		} finally {
-			onRegistrationStateChange?.(false);
-			setLoading(false);
-		}
-	};
-	const handleGoogleSignIn = async () => {
-		setError("");
-		setSuccessMsg("");
-		setLoading(true);
-		onRegistrationStateChange?.(true);
-		try {
-			const result = await signInWithPopup(auth, googleProvider);
-			if ((await getDoc(doc(db, "users", result.user.uid))).exists()) {
-				onRegistrationStateChange?.(false);
-				await onAuthSuccess();
-			} else {
-				onRegistrationStateChange?.(false);
-				setFullName(result.user.displayName ?? "");
-				setEmail(result.user.email ?? "");
-				setMode("complete_google");
-			}
-		} catch (err) {
-			onRegistrationStateChange?.(false);
-			setError(mapAuthError(err));
-		} finally {
-			onRegistrationStateChange?.(false);
-			setLoading(false);
-		}
-	};
-	const handleCompleteGoogleProfile = async (e) => {
-		e.preventDefault();
-		setError("");
-		const currentUser = pendingGoogleUser ?? auth.currentUser;
-		if (!currentUser) {
-			setError("Oturum bulunamadı. Lütfen yeniden giriş yapın.");
-			setMode("login");
-			return;
-		}
-		const cleanUsername = normalizeUsername(username);
-		const cleanFullName = fullName.trim();
-		const cleanEmail = (currentUser.email ?? email).trim();
-		if (!USERNAME_REGEX.test(cleanUsername)) {
-			setError("Kullanıcı adı 3-24 karakter olmalı; yalnızca küçük harf, rakam ve _ içermelidir.");
-			return;
-		}
-		if (cleanFullName.length < 2 || cleanFullName.length > 80) {
-			setError("Ad soyad 2 ile 80 karakter arasında olmalıdır.");
-			return;
-		}
-		setLoading(true);
-		onRegistrationStateChange?.(true);
-		try {
-			await reserveAndSaveProfile(currentUser, cleanUsername, cleanFullName, cleanEmail, "google");
-			onRegistrationStateChange?.(false);
-			await onAuthSuccess();
-		} catch (err) {
-			onRegistrationStateChange?.(false);
-			if (err instanceof Error && err.message === "USERNAME_TAKEN") setError("Bu kullanıcı adı zaten kullanılıyor. Lütfen başka bir kullanıcı adı seçin.");
 			else setError(mapAuthError(err));
 		} finally {
 			onRegistrationStateChange?.(false);
@@ -57409,24 +57545,6 @@ var AuthScreen = ({ onAuthSuccess, onRegistrationStateChange, pendingGoogleUser 
 										disabled: loading,
 										className: "w-full min-h-[50px] rounded-full bg-gradient-to-r from-[#FF9F0A] via-[#F97316] to-[#EA580C] hover:brightness-105 disabled:opacity-60 text-white font-bold text-[16.5px] flex items-center justify-center gap-2.5 shadow-[0_6px_20px_rgba(249,115,22,0.38)] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "w-5 h-5 stroke-[2.5]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: loading ? "Giriş yapılıyor..." : "Giriş Yap" })]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex items-center gap-3 py-0.5",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-px flex-1 bg-white/25" }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[13px] font-medium text-white/85",
-												children: "veya"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-px flex-1 bg-white/25" })
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										disabled: loading,
-										onClick: handleGoogleSignIn,
-										className: "w-full min-h-[48px] rounded-full bg-white hover:bg-slate-100 disabled:opacity-60 text-[#0F1E3A] font-bold text-[15px] flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GoogleLogoIcon, {}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Google ile Giriş Yap" })]
 									})
 								]
 							}),
@@ -57562,24 +57680,6 @@ var AuthScreen = ({ onAuthSuccess, onRegistrationStateChange, pendingGoogleUser 
 										disabled: loading,
 										className: "w-full min-h-[50px] rounded-full bg-gradient-to-r from-[#FF9F0A] via-[#F97316] to-[#EA580C] hover:brightness-105 disabled:opacity-60 text-white font-bold text-[16.5px] flex items-center justify-center gap-2.5 shadow-[0_6px_20px_rgba(249,115,22,0.38)] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserPlus, { className: "w-5 h-5 stroke-[2.2]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: loading ? "Hesap oluşturuluyor..." : "Kayıt Ol" })]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex items-center gap-3 py-0.5",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-px flex-1 bg-white/25" }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[13px] font-medium text-white/85",
-												children: "veya"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-px flex-1 bg-white/25" })
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										disabled: loading,
-										onClick: handleGoogleSignIn,
-										className: "w-full min-h-[48px] rounded-full bg-white hover:bg-slate-100 disabled:opacity-60 text-[#0F1E3A] font-bold text-[15px] flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GoogleLogoIcon, {}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Google ile Kayıt Ol" })]
 									})
 								]
 							}),
@@ -57618,50 +57718,6 @@ var AuthScreen = ({ onAuthSuccess, onRegistrationStateChange, pendingGoogleUser 
 										onClick: () => switchMode("login"),
 										className: "w-full min-h-[44px] text-[13.5px] font-semibold text-[#22D3EE] hover:text-[#67E8F9] transition-colors",
 										children: "Giriş ekranına dön"
-									})
-								]
-							}),
-							mode === "complete_google" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-								onSubmit: handleCompleteGoogleProfile,
-								className: "space-y-3.5",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-										className: "font-display text-lg font-bold text-white mb-1",
-										children: "Hesabı Tamamla"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "text-[13px] text-white/80 leading-relaxed",
-										children: "Devam etmek için benzersiz bir kullanıcı adı ve ad soyad belirleyin. Bu bilgiler kayıt sonrasında değiştirilemez; diğer kullanıcılar yalnızca kullanıcı adınızı görür."
-									})] }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "relative",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "w-[18px] h-[18px] text-white/90 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-											type: "text",
-											required: true,
-											"aria-label": "Kullanıcı Adı",
-											value: username,
-											onChange: (e) => setUsername(normalizeUsername(e.target.value)),
-											placeholder: "Kullanıcı Adı",
-											className: `${inputBaseClass} pl-11 pr-4`
-										})]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "relative",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "w-[18px] h-[18px] text-white/90 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-											type: "text",
-											required: true,
-											maxLength: 80,
-											"aria-label": "Ad Soyad",
-											value: fullName,
-											onChange: (e) => setFullName(e.target.value),
-											placeholder: "Ad Soyad",
-											className: `${inputBaseClass} pl-11 pr-4`
-										})]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "submit",
-										disabled: loading,
-										className: "w-full min-h-[50px] rounded-full bg-gradient-to-r from-[#FF9F0A] via-[#F97316] to-[#EA580C] hover:brightness-105 disabled:opacity-60 text-white font-bold text-[15.5px] shadow-[0_6px_20px_rgba(249,115,22,0.35)] active:scale-[0.98] transition-all",
-										children: loading ? "Kaydediliyor..." : "Profili Tamamla ve Başla"
 									})
 								]
 							})
@@ -59397,7 +59453,7 @@ var HomeListingCard = ({ listing, isFeatured = false, isFavorite, onToggleFavori
 		})]
 	});
 };
-var HomeScreen = ({ listings, loading, currentUid, selectedLocation, unreadNotifications, onSelectLocation, onOpenSearch, onOpenCategoryPage, onOpenCategories, onOpenNotifications, onOpenSettings, onSelectListing, onCreateListing }) => {
+var HomeScreen = ({ listings, loading, currentUid, selectedLocation, unreadNotifications, onSelectLocation, onOpenSearch, onOpenCategoryPage, onOpenCategories, onOpenNotifications, onOpenSettings, onSelectListing, onCreateListing, createListingDisabled = false }) => {
 	const [searchText, setSearchText] = (0, import_react.useState)("");
 	const favoritesKey = `fethiyede_ara_favorites_${currentUid ?? "guest"}`;
 	const [favoriteIds, setFavoriteIds] = (0, import_react.useState)(() => {
@@ -59719,8 +59775,9 @@ var HomeScreen = ({ listings, loading, currentUid, selectedLocation, unreadNotif
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								type: "button",
+								disabled: createListingDisabled,
 								onClick: onCreateListing,
-								className: "inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF9F0A] via-[#F97316] to-[#EA580C] text-white text-sm font-bold shadow-[0_4px_14px_rgba(249,115,22,0.35)] active:scale-95 transition-all",
+								className: "inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF9F0A] via-[#F97316] to-[#EA580C] text-white text-sm font-bold shadow-[0_4px_14px_rgba(249,115,22,0.35)] active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-4 h-4" }), "İlan Oluştur"]
 							})
 						]
@@ -60249,36 +60306,18 @@ function saveBlockedUserIds(uid, ids) {
 		window.localStorage.setItem(`fethiyede_ara_blocked_${uid}`, JSON.stringify(ids));
 	} catch {}
 }
-var DELETED_CONVS_EVENT = "fethiyede-ara-deleted-convs-changed";
-function loadDeletedConversations(uid) {
-	if (!uid) return {};
-	try {
-		const raw = window.localStorage.getItem(`fethiyede_ara_deleted_convs_${uid}`);
-		if (!raw) return {};
-		const parsed = JSON.parse(raw);
-		if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-		const result = {};
-		for (const [key, val] of Object.entries(parsed)) if (typeof key === "string" && typeof val === "number" && Number.isFinite(val)) result[key] = val;
-		return result;
-	} catch {
-		return {};
+function toFirestoreTimestamp(value) {
+	if (!value) return null;
+	if (value instanceof Timestamp) return value;
+	if (typeof value === "object" && value !== null && "seconds" in value && "nanoseconds" in value && typeof value.seconds === "number" && typeof value.nanoseconds === "number") {
+		const ts = value;
+		return new Timestamp(ts.seconds, ts.nanoseconds);
 	}
+	return null;
 }
-function saveDeletedConversations(uid, map) {
-	if (!uid) throw new Error("Kullanıcı oturumu bulunamadı.");
-	window.localStorage.setItem(`fethiyede_ara_deleted_convs_${uid}`, JSON.stringify(map));
-	window.dispatchEvent(new Event(DELETED_CONVS_EVENT));
-}
-function clearDeletedConversationForUser(uid, convId) {
-	if (!uid || !convId) return;
-	try {
-		const current = loadDeletedConversations(uid);
-		if (!(convId in current)) return;
-		const next = { ...current };
-		delete next[convId];
-		window.localStorage.setItem(`fethiyede_ara_deleted_convs_${uid}`, JSON.stringify(next));
-		window.dispatchEvent(new Event(DELETED_CONVS_EVENT));
-	} catch {}
+function getDeletedCutoffMs(record) {
+	if (!record) return 0;
+	return toDateValue(record.deletedAt)?.getTime() ?? 0;
 }
 var ChatImageAttachment = ({ imageUrl, alt, borderClass }) => {
 	const [failed, setFailed] = (0, import_react.useState)(false);
@@ -60321,7 +60360,7 @@ var ConversationAvatar = ({ username, avatarUrl, isOnline = false, size = "md" }
 		})]
 	});
 };
-var MessagesScreen = ({ currentUid, currentUsername, conversations, listings = [], notifications = [], unreadNotifications = 0, activeConversationId, onSelectConversation, onRequireAuth, onOpenListingById, onOpenNotifications, onOpenSettings }) => {
+var MessagesScreen = ({ currentUid, currentUsername, conversations, deletedConvRecords = {}, deletedConvsReady = true, listings = [], notifications = [], unreadNotifications = 0, activeConversationId, onSelectConversation, onRequireAuth, onOpenListingById, onOpenNotifications, onOpenSettings }) => {
 	const [messages, setMessages] = (0, import_react.useState)([]);
 	const [text, setText] = (0, import_react.useState)("");
 	const [sending, setSending] = (0, import_react.useState)(false);
@@ -60334,7 +60373,6 @@ var MessagesScreen = ({ currentUid, currentUsername, conversations, listings = [
 	const [reportReason, setReportReason] = (0, import_react.useState)("Dolandırıcılık / Şüpheli Davranış");
 	const [reportDetails, setReportDetails] = (0, import_react.useState)("");
 	const [blockedIds, setBlockedIds] = (0, import_react.useState)(() => loadBlockedUserIds(currentUid));
-	const [deletedConvMap, setDeletedConvMap] = (0, import_react.useState)(() => loadDeletedConversations(currentUid));
 	const [openListMenuConvId, setOpenListMenuConvId] = (0, import_react.useState)(null);
 	const [deleteTargetConv, setDeleteTargetConv] = (0, import_react.useState)(null);
 	const [deletingConv, setDeletingConv] = (0, import_react.useState)(false);
@@ -60345,21 +60383,15 @@ var MessagesScreen = ({ currentUid, currentUsername, conversations, listings = [
 	const bottomRef = (0, import_react.useRef)(null);
 	const searchInputRef = (0, import_react.useRef)(null);
 	const activeConv = conversations.find((c) => c.id === activeConversationId) ?? null;
+	const activeDeletedRecord = activeConversationId ? deletedConvRecords[activeConversationId] : void 0;
+	const activeDeletedAtTs = toFirestoreTimestamp(activeDeletedRecord?.deletedAt);
+	const activeDeletedAtMs = activeDeletedAtTs ? activeDeletedAtTs.toMillis() : null;
+	const hasPendingDeletedTimestamp = Boolean(activeDeletedRecord && !activeDeletedAtTs);
 	(0, import_react.useEffect)(() => {
 		setBlockedIds(loadBlockedUserIds(currentUid));
-		setDeletedConvMap(loadDeletedConversations(currentUid));
 		setOpenListMenuConvId(null);
 		setDeleteTargetConv(null);
 		setDeleteError("");
-	}, [currentUid]);
-	(0, import_react.useEffect)(() => {
-		const syncDeletedConvs = () => {
-			setDeletedConvMap(loadDeletedConversations(currentUid));
-		};
-		window.addEventListener(DELETED_CONVS_EVENT, syncDeletedConvs);
-		return () => {
-			window.removeEventListener(DELETED_CONVS_EVENT, syncDeletedConvs);
-		};
 	}, [currentUid]);
 	(0, import_react.useEffect)(() => {
 		setMenuOpen(false);
@@ -60374,11 +60406,13 @@ var MessagesScreen = ({ currentUid, currentUsername, conversations, listings = [
 		if (searchOpen) searchInputRef.current?.focus();
 	}, [searchOpen]);
 	(0, import_react.useEffect)(() => {
-		if (!currentUid || !activeConversationId) {
+		if (!currentUid || !activeConversationId || hasPendingDeletedTimestamp) {
 			setMessages([]);
 			return;
 		}
-		const unsub = onSnapshot(query(collection(db, `conversations/${activeConversationId}/messages`), orderBy("createdAt", "asc")), (snap) => {
+		const messagesRef = collection(db, `conversations/${activeConversationId}/messages`);
+		const cutoffTs = activeDeletedAtMs !== null ? Timestamp.fromMillis(activeDeletedAtMs) : null;
+		const unsub = onSnapshot(cutoffTs ? query(messagesRef, where("createdAt", ">", cutoffTs), orderBy("createdAt", "asc")) : query(messagesRef, orderBy("createdAt", "asc")), (snap) => {
 			const list = snap.docs.map((d) => ({
 				id: d.id,
 				...d.data()
@@ -60388,17 +60422,30 @@ var MessagesScreen = ({ currentUid, currentUsername, conversations, listings = [
 			if (auth.currentUser) console.warn("Messages listener notice:", err);
 		});
 		return () => unsub();
-	}, [currentUid, activeConversationId]);
+	}, [
+		currentUid,
+		activeConversationId,
+		activeDeletedAtMs,
+		hasPendingDeletedTimestamp
+	]);
 	(0, import_react.useEffect)(() => {
 		bottomRef.current?.scrollIntoView({ behavior: "smooth" });
 	}, [messages.length]);
 	const visibleConversations = (0, import_react.useMemo)(() => {
+		if (!deletedConvsReady) return [];
 		return conversations.filter((conv) => {
-			const deletedAt = deletedConvMap[conv.id];
-			if (typeof deletedAt !== "number") return true;
-			return (toDateValue(conv.lastMessageAt ?? conv.createdAt)?.getTime() ?? 0) > deletedAt;
+			const record = deletedConvRecords[conv.id];
+			if (!record) return true;
+			if (!record.deletedAt) return !record.hidden;
+			const deletedAtMs = getDeletedCutoffMs(record);
+			if ((toDateValue(conv.lastMessageAt ?? conv.createdAt)?.getTime() ?? 0) > deletedAtMs) return true;
+			return !record.hidden;
 		});
-	}, [conversations, deletedConvMap]);
+	}, [
+		conversations,
+		deletedConvRecords,
+		deletedConvsReady
+	]);
 	const unreadCountByConv = (0, import_react.useMemo)(() => {
 		const map = /* @__PURE__ */ new Map();
 		for (const item of notifications) if (!item.read && item.type === "new_message" && item.conversationId) map.set(item.conversationId, (map.get(item.conversationId) ?? 0) + 1);
@@ -60408,29 +60455,52 @@ var MessagesScreen = ({ currentUid, currentUsername, conversations, listings = [
 		const q = searchQuery.trim().toLocaleLowerCase("tr-TR");
 		if (!q) return visibleConversations;
 		return visibleConversations.filter((conv) => {
-			return `${conv.buyerId === currentUid ? conv.sellerUsername : conv.buyerUsername} ${conv.lastMessage} ${conv.listingTitle}`.toLocaleLowerCase("tr-TR").includes(q);
+			const otherUsername = conv.buyerId === currentUid ? conv.sellerUsername : conv.buyerUsername;
+			const deletedAtMs = getDeletedCutoffMs(deletedConvRecords[conv.id]);
+			const lastMsgMs = toDateValue(conv.lastMessageAt ?? conv.createdAt)?.getTime() ?? 0;
+			return `${otherUsername} ${deletedAtMs === 0 || lastMsgMs > deletedAtMs ? conv.lastMessage : ""} ${conv.listingTitle}`.toLocaleLowerCase("tr-TR").includes(q);
 		});
 	}, [
 		visibleConversations,
 		currentUid,
-		searchQuery
+		searchQuery,
+		deletedConvRecords
 	]);
 	const handleConfirmDeleteConversation = async () => {
 		if (!currentUid || !deleteTargetConv || deletingConv) return;
+		const targetConvId = deleteTargetConv.id;
 		setDeletingConv(true);
 		setDeleteError("");
 		try {
-			const ownNotifs = notifications.filter((n) => n.userId === currentUid && n.conversationId === deleteTargetConv.id);
-			for (const notif of ownNotifs) await deleteDoc(doc(db, "notifications", notif.id));
-			const convTimeMs = toDateValue(deleteTargetConv.lastMessageAt ?? deleteTargetConv.createdAt)?.getTime() ?? 0;
-			const deletedAt = Math.max(Date.now(), convTimeMs);
-			const nextMap = {
-				...deletedConvMap,
-				[deleteTargetConv.id]: deletedAt
-			};
-			saveDeletedConversations(currentUid, nextMap);
-			setDeletedConvMap(nextMap);
-			if (activeConversationId === deleteTargetConv.id) onSelectConversation(null);
+			const deletedRef = doc(db, "users", currentUid, "deletedConversations", targetConvId);
+			const hasExistingRecord = Boolean(deletedConvRecords[targetConvId]) || (await getDoc(deletedRef)).exists();
+			const ownNotifs = notifications.filter((n) => n.userId === currentUid && n.conversationId === targetConvId);
+			const batch = writeBatch(db);
+			if (hasExistingRecord) batch.update(deletedRef, {
+				hidden: true,
+				deletedAt: serverTimestamp(),
+				updatedAt: serverTimestamp()
+			});
+			else batch.set(deletedRef, {
+				userId: currentUid,
+				conversationId: targetConvId,
+				hidden: true,
+				deletedAt: serverTimestamp(),
+				updatedAt: serverTimestamp()
+			});
+			const maxNotifsInFirstBatch = 490;
+			ownNotifs.slice(0, maxNotifsInFirstBatch).forEach((notif) => {
+				batch.delete(doc(db, "notifications", notif.id));
+			});
+			await batch.commit();
+			for (let i = maxNotifsInFirstBatch; i < ownNotifs.length; i += 490) {
+				const extraBatch = writeBatch(db);
+				ownNotifs.slice(i, i + 490).forEach((notif) => {
+					extraBatch.delete(doc(db, "notifications", notif.id));
+				});
+				await extraBatch.commit();
+			}
+			if (activeConversationId === targetConvId) onSelectConversation(null);
 			setDeleteTargetConv(null);
 		} catch (err) {
 			console.warn("Conversation delete error:", err);
@@ -61387,6 +61457,10 @@ var MessagesScreen = ({ currentUid, currentUsername, conversations, listings = [
 					const otherUsername = conv.buyerId === currentUid ? conv.sellerUsername : conv.buyerUsername;
 					const unreadCount = unreadCountByConv.get(conv.id) ?? 0;
 					const timeLabel = formatMessageListTime(conv.lastMessageAt ?? conv.createdAt);
+					const deletedAtMs = getDeletedCutoffMs(deletedConvRecords[conv.id]);
+					const lastMsgMs = toDateValue(conv.lastMessageAt ?? conv.createdAt)?.getTime() ?? 0;
+					const hasVisibleLastMsg = deletedAtMs === 0 || lastMsgMs > deletedAtMs;
+					const previewText = hasVisibleLastMsg ? conv.lastMessage || "Sohbet başlatıldı" : "Sohbet başlatıldı";
 					const extraMeta = conv;
 					const avatarUrl = extraMeta.otherAvatarUrl;
 					const isOnline = extraMeta.otherOnline === true;
@@ -61410,7 +61484,7 @@ var MessagesScreen = ({ currentUid, currentUsername, conversations, listings = [
 										children: otherUsername
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 										className: "text-[13px] text-white/80 truncate leading-snug",
-										children: conv.lastMessage || "Sohbet başlatıldı"
+										children: previewText
 									})]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -61421,7 +61495,7 @@ var MessagesScreen = ({ currentUid, currentUsername, conversations, listings = [
 									}), unreadCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "min-w-[24px] h-[24px] px-1.5 rounded-full bg-gradient-to-br from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-[12px] font-extrabold flex items-center justify-center tabular-nums shadow-[0_2px_10px_rgba(249,115,22,0.55)]",
 										children: unreadCount > 99 ? "99+" : unreadCount
-									}) : conv.lastMessage ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CheckCheck, {
+									}) : hasVisibleLastMsg && conv.lastMessage ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CheckCheck, {
 										"aria-label": "Okundu",
 										className: "w-[18px] h-[18px] text-[#38BDF8]"
 									}) : null]
@@ -66567,6 +66641,8 @@ function AppContent() {
 	const [adminReports, setAdminReports] = (0, import_react.useState)([]);
 	const [adminLogs, setAdminLogs] = (0, import_react.useState)([]);
 	const [conversations, setConversations] = (0, import_react.useState)([]);
+	const [deletedConvRecords, setDeletedConvRecords] = (0, import_react.useState)({});
+	const [deletedConvsReady, setDeletedConvsReady] = (0, import_react.useState)(false);
 	const [notifications, setNotifications] = (0, import_react.useState)([]);
 	const [homeCategory, setHomeCategory] = (0, import_react.useState)("all");
 	const [homeLocation, setHomeLocation] = (0, import_react.useState)("all");
@@ -66581,6 +66657,9 @@ function AppContent() {
 	const [notifAnnouncementsEnabled, setNotifAnnouncementsEnabled] = (0, import_react.useState)(true);
 	const [notifPopoverOpen, setNotifPopoverOpen] = (0, import_react.useState)(false);
 	const [adBannerHeight, setAdBannerHeight] = (0, import_react.useState)(0);
+	const [rewardedAdBusy, setRewardedAdBusy] = (0, import_react.useState)(false);
+	const [rewardedAdNotice, setRewardedAdNotice] = (0, import_react.useState)(null);
+	const rewardedAdFlowRef = (0, import_react.useRef)(false);
 	const isAuthenticatedSession = Boolean(authReady && currentUser && !needsProfileCompletion && username);
 	const navigate = (next) => {
 		setNotifPopoverOpen(false);
@@ -66724,9 +66803,13 @@ function AppContent() {
 		if (!authReady || !currentUser || needsProfileCompletion || !username) {
 			setMyListings([]);
 			setConversations([]);
+			setDeletedConvRecords({});
+			setDeletedConvsReady(false);
 			setNotifications([]);
 			return;
 		}
+		setDeletedConvRecords({});
+		setDeletedConvsReady(false);
 		const unsubMy = onSnapshot(query(collection(db, "listings"), where("ownerId", "==", currentUser.uid)), (snap) => {
 			const items = snap.docs.map((d) => ({
 				id: d.id,
@@ -66745,6 +66828,18 @@ function AppContent() {
 		}, (err) => {
 			if (auth.currentUser) console.warn("Conversations listener notice:", err);
 		});
+		const unsubDeletedConvs = onSnapshot(collection(db, "users", currentUser.uid, "deletedConversations"), (snap) => {
+			const map = {};
+			for (const d of snap.docs) map[d.id] = {
+				id: d.id,
+				...d.data()
+			};
+			setDeletedConvRecords(map);
+			setDeletedConvsReady(true);
+		}, (err) => {
+			if (auth.currentUser) console.warn("Deleted conversations listener notice:", err);
+			setDeletedConvsReady(true);
+		});
 		const unsubNotif = onSnapshot(query(collection(db, "notifications"), where("userId", "==", currentUser.uid)), (snap) => {
 			const items = snap.docs.map((d) => ({
 				id: d.id,
@@ -66757,6 +66852,7 @@ function AppContent() {
 		return () => {
 			unsubMy();
 			unsubConv();
+			unsubDeletedConvs();
 			unsubNotif();
 		};
 	}, [
@@ -66879,8 +66975,30 @@ function AppContent() {
 		}
 		if (listing.ownerId === currentUser.uid) return;
 		const convId = `${listing.id}_${currentUser.uid}`;
-		clearDeletedConversationForUser(currentUser.uid, convId);
+		const deletedRef = doc(db, "users", currentUser.uid, "deletedConversations", convId);
+		const reopenDeletedChatIfNeeded = async () => {
+			try {
+				const localDeleted = deletedConvRecords[convId];
+				if (localDeleted) {
+					if (localDeleted.hidden) await updateDoc(deletedRef, {
+						hidden: false,
+						updatedAt: serverTimestamp()
+					});
+					return;
+				}
+				if (!deletedConvsReady) {
+					const deletedSnap = await getDoc(deletedRef);
+					if (deletedSnap.exists() && deletedSnap.data().hidden === true) await updateDoc(deletedRef, {
+						hidden: false,
+						updatedAt: serverTimestamp()
+					});
+				}
+			} catch (err) {
+				console.warn("Reopen deleted conversation notice:", err);
+			}
+		};
 		if (conversations.find((c) => c.id === convId)) {
+			await reopenDeletedChatIfNeeded();
 			setActiveConversationId(convId);
 			navigate("messages");
 			return;
@@ -66903,11 +67021,13 @@ function AppContent() {
 				lastMessageAt: serverTimestamp(),
 				createdAt: serverTimestamp()
 			});
+			await reopenDeletedChatIfNeeded();
 			setActiveConversationId(convId);
 			navigate("messages");
 		} catch (err) {
 			try {
 				if ((await getDoc(convRef)).exists()) {
+					await reopenDeletedChatIfNeeded();
 					setActiveConversationId(convId);
 					navigate("messages");
 					return;
@@ -66980,6 +67100,58 @@ function AppContent() {
 		effectiveScreen,
 		isAdmin
 	]);
+	(0, import_react.useEffect)(() => {
+		if (!isNativeAndroidAdMobSupported()) return;
+		if (!authReady || effectiveScreen === "splash" || effectiveScreen === "auth") return;
+		preloadNativeAndroidRewardedAd();
+	}, [authReady, effectiveScreen]);
+	const handleCreateListingWithRewardedAd = async (source) => {
+		setNotifPopoverOpen(false);
+		if (rewardedAdFlowRef.current) return;
+		if (effectiveScreen === "create_listing" && !editingListing) return;
+		if (!isNativeAndroidAdMobSupported()) {
+			setEditingListing(null);
+			if (source === "home") navigate("create_listing");
+			else {
+				setHistory((prev) => [...prev, screen]);
+				setScreen("create_listing");
+				window.scrollTo({ top: 0 });
+			}
+			return;
+		}
+		rewardedAdFlowRef.current = true;
+		setRewardedAdBusy(true);
+		setRewardedAdNotice(null);
+		try {
+			const result = await showNativeAndroidRewardedAd();
+			if (result.outcome === "rewarded") {
+				setEditingListing(null);
+				if (source === "home") navigate("create_listing");
+				else {
+					setHistory((prev) => [...prev, screen]);
+					setScreen("create_listing");
+					window.scrollTo({ top: 0 });
+				}
+				return;
+			}
+			if (result.outcome === "cancelled") {
+				setRewardedAdNotice({
+					title: "Reklam Tamamlanmadı",
+					message: "İlan oluşturma ekranına geçebilmek için ödüllü reklamı sonuna kadar izlemeniz gerekir.",
+					isError: false
+				});
+				return;
+			}
+			if (result.outcome === "error") setRewardedAdNotice({
+				title: "Reklam Yüklenemedi",
+				message: result.message,
+				isError: true
+			});
+		} finally {
+			rewardedAdFlowRef.current = false;
+			setRewardedAdBusy(false);
+		}
+	};
 	if (!authReady) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "min-h-[100dvh] w-full bg-[#011D41]" });
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "min-h-screen bg-[#F8FAFC]",
@@ -67000,7 +67172,6 @@ function AppContent() {
 			}),
 			effectiveScreen === "auth" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AuthScreen, {
 				initialMode: authInitialMode,
-				pendingGoogleUser: needsProfileCompletion ? currentUser : null,
 				onRegistrationStateChange: (inProgress) => {
 					registrationInProgressRef.current = inProgress;
 				},
@@ -67014,7 +67185,7 @@ function AppContent() {
 					setHistory([]);
 					setScreen("home");
 				}
-			}, needsProfileCompletion ? "complete_google" : authInitialMode),
+			}, authInitialMode),
 			effectiveScreen === "home" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HomeScreen, {
 				listings: filteredHomeListings,
 				loading: listingsLoading,
@@ -67044,10 +67215,8 @@ function AppContent() {
 				onOpenNotifications: toggleNotifPopover,
 				onOpenSettings: () => navigate("settings"),
 				onSelectListing: handleOpenListing,
-				onCreateListing: () => {
-					setEditingListing(null);
-					navigate("create_listing");
-				}
+				onCreateListing: () => void handleCreateListingWithRewardedAd("home"),
+				createListingDisabled: rewardedAdBusy
 			}),
 			effectiveScreen === "categories" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoriesScreen, {
 				listings: approvedListings,
@@ -67133,6 +67302,8 @@ function AppContent() {
 				currentUid: currentUser?.uid ?? null,
 				currentUsername: username,
 				conversations,
+				deletedConvRecords,
+				deletedConvsReady,
 				listings: approvedListings,
 				notifications,
 				unreadNotifications,
@@ -67292,6 +67463,7 @@ function AppContent() {
 			showBottomNav && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BottomNav, {
 				activeScreen: effectiveScreen,
 				showAdminTab: Boolean(authReady && currentUser && currentUser.uid === "w4PvQvGQVnhZupKOVfCl5TwHT1Y2" && isAdmin),
+				disableCreateListing: rewardedAdBusy,
 				variant: effectiveScreen === "home" || effectiveScreen === "categories" || effectiveScreen === "create_listing" || effectiveScreen === "messages" || effectiveScreen === "profile" || effectiveScreen === "settings" ? "dark" : "light",
 				onNavigate: (target) => {
 					setNotifPopoverOpen(false);
@@ -67299,11 +67471,64 @@ function AppContent() {
 						navigate("admin_panel");
 						return;
 					}
-					if (target === "create_listing") setEditingListing(null);
+					if (target === "create_listing") {
+						handleCreateListingWithRewardedAd("bottom_nav");
+						return;
+					}
 					if (target === "messages") setActiveConversationId(null);
 					if (target === "profile") setProfileInitialTab("my_listings");
 					setScreen(target);
 				}
+			}),
+			rewardedAdBusy && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				role: "status",
+				"aria-live": "polite",
+				className: "fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "rounded-2xl bg-[#042143] border border-[#22D3EE]/60 shadow-[0_14px_36px_rgba(0,0,0,0.6)] px-5 py-4 flex items-center gap-3 text-white",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "w-5 h-5 text-[#22D3EE] animate-spin shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-sm font-semibold",
+						children: "Ödüllü reklam hazırlanıyor..."
+					})]
+				})
+			}),
+			rewardedAdNotice && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					role: "alertdialog",
+					"aria-modal": "true",
+					"aria-labelledby": "rewarded-ad-notice-title",
+					className: "w-full max-w-sm rounded-[22px] bg-[#042143] border border-[#22D3EE]/60 shadow-[0_16px_42px_rgba(0,0,0,0.65)] p-5 space-y-4 text-white",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-start justify-between gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: `w-5 h-5 shrink-0 ${rewardedAdNotice.isError ? "text-red-400" : "text-[#FBBF24]"}` }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+									id: "rewarded-ad-notice-title",
+									className: "font-display text-base font-bold text-white",
+									children: rewardedAdNotice.title
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								"aria-label": "Kapat",
+								onClick: () => setRewardedAdNotice(null),
+								className: "w-8 h-8 rounded-full bg-[#062B52] border border-[#22D3EE]/40 flex items-center justify-center text-white/80 hover:text-white",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs sm:text-sm text-white/85 leading-relaxed",
+							children: rewardedAdNotice.message
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: () => setRewardedAdNotice(null),
+							className: "w-full min-h-[42px] rounded-full bg-gradient-to-r from-[#FFAE19] via-[#F97316] to-[#EA580C] text-white text-xs font-bold shadow-[0_4px_14px_rgba(249,115,22,0.4)] hover:brightness-105 active:scale-[0.99] transition-all",
+							children: "Tamam"
+						})
+					]
+				})
 			})
 		]
 	});
