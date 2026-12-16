@@ -44,6 +44,7 @@ import {
   TERMS_INTRO,
   TERMS_SECTIONS,
 } from '../constants/legalContent';
+import { APP_VERSION_LABEL } from '../constants/appVersion';
 import { PrivateUserInfo, ScreenId, UserSettings } from '../types';
 import {
   AndroidNotificationPermissionState,
@@ -2438,7 +2439,7 @@ interface AboutScreenProps {
   onOpenSettings?: () => void;
 }
 
-const APP_VERSION = 'v1.0.0';
+const APP_VERSION = APP_VERSION_LABEL;
 const SUPPORT_EMAIL = LEGAL_CONTACT_EMAIL;
 
 export const AboutScreen: React.FC<AboutScreenProps> = ({

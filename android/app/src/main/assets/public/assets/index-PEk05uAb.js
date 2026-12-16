@@ -54432,7 +54432,7 @@ function updateHeight(nextHeight) {
 }
 async function getAdMobModule$1() {
 	if (!isNativeAndroidAdMobSupported()) return null;
-	if (!admobModulePromise$1) admobModulePromise$1 = __vitePreload(() => import("./esm-Ci1nd5NL.js"), []);
+	if (!admobModulePromise$1) admobModulePromise$1 = __vitePreload(() => import("./esm-rVPCRVYj.js"), []);
 	return admobModulePromise$1;
 }
 async function ensureInitialized(AdMob, events) {
@@ -54560,7 +54560,7 @@ var activePreparePromise = null;
 var flowInProgress = false;
 async function getAdMobModule() {
 	if (!isNativeAndroidRewardedSupported()) return null;
-	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-Ci1nd5NL.js"), []);
+	if (!admobModulePromise) admobModulePromise = __vitePreload(() => import("./esm-rVPCRVYj.js"), []);
 	return admobModulePromise;
 }
 async function ensureRewardedInitialized(AdMob) {
@@ -63638,6 +63638,7 @@ var SearchScreen = ({ listings, filters, unreadNotifications = 0, onChangeFilter
 		})]
 	});
 };
+var APP_VERSION_LABEL = `v1.0.1 (1)`;
 // src/screens/SettingsScreens.tsx
 var SettingsTagIcon = () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 	viewBox: "0 0 36 36",
@@ -66194,7 +66195,7 @@ var NotificationSettingsScreen = ({ uid, settings, onUpdateLocal, onBack, unread
 		})]
 	});
 };
-var APP_VERSION = "v1.0.0";
+var APP_VERSION = APP_VERSION_LABEL;
 var SUPPORT_EMAIL = LEGAL_CONTACT_EMAIL;
 var AboutScreen = ({ unreadNotifications = 0, onBack, onOpenNotifications, onOpenSettings }) => {
 	const [activeSection, setActiveSection] = (0, import_react.useState)("menu");
