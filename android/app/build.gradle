@@ -34,6 +34,8 @@ android {
             def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: project.findProperty("ANDROID_KEYSTORE_PATH")
             if (keystorePath && file(keystorePath).exists()) {
                 signingConfig signingConfigs.release
+            } else if (project.hasProperty("requireReleaseSigning")) {
+                throw new GradleException("Release signing keystore is required for bundleRelease but ANDROID_KEYSTORE_PATH is missing or invalid.")
             }
         }
     }

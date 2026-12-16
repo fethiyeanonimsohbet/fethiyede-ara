@@ -41,6 +41,38 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Configure and validate release keystore signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          MISSING=""
+          [ -z "$ANDROID_KEYSTORE_BASE64" ] && MISSING="$MISSING ANDROID_KEYSTORE_BASE64"
+          [ -z "$ANDROID_KEYSTORE_PASSWORD" ] && MISSING="$MISSING ANDROID_KEYSTORE_PASSWORD"
+          [ -z "$ANDROID_KEY_ALIAS" ] && MISSING="$MISSING ANDROID_KEY_ALIAS"
+          [ -z "$ANDROID_KEY_PASSWORD" ] && MISSING="$MISSING ANDROID_KEY_PASSWORD"
+
+          if [ -n "$MISSING" ]; then
+            echo "::error::Release AAB imzalama için şu GitHub Secrets değişkenleri eksik:$MISSING"
+            exit 1
+          fi
+
+          KEYSTORE_FILE="${RUNNER_TEMP}/release-keystore.jks"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE" || [ ! -s "$KEYSTORE_FILE" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 çözümlenemedi veya geçerli bir keystore dosyası oluşturulamadı."
+            exit 1
+          fi
+
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null 2>&1; then
+            echo "::error::Keystore açılamadı: ANDROID_KEY_ALIAS veya ANDROID_KEYSTORE_PASSWORD değerlerini kontrol edin."
+            exit 1
+          fi
+
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "Release upload keystore doğrulandı ve yapılandırıldı."
+
       - name: Set up Android SDK and install components
         run: |
           ANDROID_SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -87,20 +119,7 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Configure optional release keystore signing
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            KEYSTORE_FILE="${RUNNER_TEMP}/release-keystore.jks"
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
-            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
-            echo "Release keystore configured for signed AAB build."
-          else
-            echo "No ANDROID_KEYSTORE_BASE64 secret configured; AAB will be built unsigned."
-          fi
-
-      - name: Build Debug APK and Release AAB with Gradle Wrapper
+      - name: Build Debug APK and Signed Release AAB with Gradle Wrapper
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -108,9 +127,9 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace --console=plain
+          ./gradlew assembleDebug bundleRelease -PrequireReleaseSigning=true --no-daemon --stacktrace --console=plain
 
-      - name: Verify generated APK, AAB, and stage versioned artifacts
+      - name: Verify generated APK, signed AAB, and stage versioned artifacts
         id: verify_artifacts
         run: |
           APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
@@ -119,6 +138,25 @@ jobs:
           test -f "$APK_PATH"
           test -f "$AAB_PATH"
           ls -lh "$APK_PATH" "$AAB_PATH"
+
+          # Mandatory AAB signature verification
+          JARSIGNER_OUT="$(jarsigner -verify -verbose "$AAB_PATH" 2>&1)"
+          if printf '%s\n' "$JARSIGNER_OUT" | grep -qi "jar is unsigned"; then
+            echo "::error::Üretilen AAB dosyası imzasız (jar is unsigned)!"
+            exit 1
+          fi
+          if ! printf '%s\n' "$JARSIGNER_OUT" | grep -q "jar verified\."; then
+            echo "::error::Üretilen AAB dosyası için jarsigner imza doğrulaması başarısız oldu!"
+            printf '%s\n' "$JARSIGNER_OUT"
+            exit 1
+          fi
+
+          AAB_ENTRIES="$(unzip -l "$AAB_PATH")"
+          if ! printf '%s\n' "$AAB_ENTRIES" | grep -qE 'META-INF/[^/]+\.SF$' || ! printf '%s\n' "$AAB_ENTRIES" | grep -qE 'META-INF/[^/]+\.(RSA|DSA|EC)$'; then
+            echo "::error::AAB arşivi içinde geçerli META-INF imza dosyaları (.SF ve .RSA/.DSA/.EC) bulunamadı!"
+            exit 1
+          fi
+          echo "AAB signature verified cleanly via jarsigner."
 
           AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
           if [ ! -x "$AAPT2" ]; then
@@ -185,6 +223,10 @@ jobs:
             echo "aab_staged_path=$STAGE_DIR/$AAB_FILENAME"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Clean up temporary release keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release-keystore.jks"
+
       - name: Log failure diagnostics
         if: failure()
         run: |
@@ -205,7 +247,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload Release AAB Artifact
+      - name: Upload Signed Release AAB Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.verify_artifacts.outputs.aab_artifact_name }}
@@ -224,6 +266,7 @@ jobs:
             echo "## Fethiyede Ara Android Derleme Özeti"
             echo "- **versionName**: \`${{ steps.verify_artifacts.outputs.version_name }}\`"
             echo "- **versionCode**: \`${{ steps.verify_artifacts.outputs.version_code }}\`"
+            echo "- **AAB İmza Durumu**: Doğrulandı (\`jarsigner -verify\`)"
             echo "- **APK Dosyası**: \`${{ steps.verify_artifacts.outputs.apk_filename }}\` (Artifact: \`${{ steps.verify_artifacts.outputs.apk_artifact_name }}\`)"
             echo "- **AAB Dosyası**: \`${{ steps.verify_artifacts.outputs.aab_filename }}\` (Artifact: \`${{ steps.verify_artifacts.outputs.aab_artifact_name }}\`)"
           } >> "$GITHUB_STEP_SUMMARY"
