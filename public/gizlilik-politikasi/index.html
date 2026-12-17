@@ -6,12 +6,12 @@
     <title>Gizlilik Politikası — Fethiyede Ara</title>
     <meta
       name="description"
-      content="Fethiyede Ara uygulaması için KVKK odaklı Gizlilik Politikası ve Kişisel Verilerin Korunması Aydınlatma Metni."
+      content="Fethiyede Ara Android mobil uygulaması için Gizlilik Politikası ve KVKK Aydınlatma Metni."
     />
     <meta property="og:title" content="Gizlilik Politikası — Fethiyede Ara" />
     <meta
       property="og:description"
-      content="Fethiyede Ara uygulaması kullanıcı verilerinin işlenmesi, saklanması, silinmesi ve KVKK kapsamındaki haklara ilişkin bilgilendirme."
+      content="Fethiyede Ara Android uygulamasında kişisel verilerin işlenmesi, saklanması, silinmesi ve KVKK kapsamındaki haklar hakkında bilgilendirme."
     />
     <meta property="og:type" content="website" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,7 +24,6 @@
       :root {
         --bg-navy: #011d41;
         --bg-surface: #042143;
-        --bg-surface-alt: #062b52;
         --border-cyan: rgba(34, 211, 238, 0.35);
         --border-cyan-strong: rgba(34, 211, 238, 0.65);
         --cyan: #22d3ee;
@@ -36,8 +35,6 @@
         --text-muted: #9fb5d1;
         --warn-bg: rgba(249, 115, 22, 0.12);
         --warn-border: rgba(249, 115, 22, 0.55);
-        --mark-bg: rgba(255, 174, 25, 0.2);
-        --mark-border: rgba(255, 174, 25, 0.65);
       }
 
       *,
@@ -80,7 +77,7 @@
       .page-wrap {
         position: relative;
         z-index: 1;
-        max-width: 820px;
+        max-width: 800px;
         margin: 0 auto;
         padding: 20px 16px 56px;
       }
@@ -140,7 +137,7 @@
 
       .brand-sub {
         margin: 6px 0 0;
-        font-size: 0.78rem;
+        font-size: 0.8rem;
         font-weight: 600;
         color: var(--text-muted);
         display: flex;
@@ -169,7 +166,7 @@
       .hero-card h1 {
         margin: 0 0 10px;
         font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: clamp(1.45rem, 4vw, 1.95rem);
+        font-size: clamp(1.45rem, 4vw, 1.9rem);
         font-weight: 800;
         line-height: 1.25;
         color: #ffffff;
@@ -187,7 +184,7 @@
         gap: 10px;
         padding-top: 14px;
         border-top: 1px solid rgba(34, 211, 238, 0.22);
-        font-size: 0.9rem;
+        font-size: 0.92rem;
       }
 
       .meta-item {
@@ -241,13 +238,13 @@
 
       .toc-list a {
         display: block;
-        padding: 8px 12px;
+        padding: 9px 12px;
         border-radius: 10px;
         background: rgba(1, 29, 65, 0.65);
         border: 1px solid rgba(34, 211, 238, 0.18);
         color: var(--text-main);
         text-decoration: none;
-        font-size: 0.92rem;
+        font-size: 0.93rem;
         font-weight: 500;
         transition: border-color 0.15s ease, background-color 0.15s ease;
       }
@@ -353,17 +350,6 @@
         font-size: 0.93rem;
       }
 
-      .todo-mark {
-        display: inline-block;
-        padding: 1px 7px;
-        border-radius: 6px;
-        background: var(--mark-bg);
-        border: 1px dashed var(--mark-border);
-        color: #fde68a;
-        font-weight: 700;
-        font-size: 0.9em;
-      }
-
       a.inline-link {
         color: var(--cyan);
         font-weight: 600;
@@ -463,473 +449,267 @@
               <span>Fethiyede</span>
               <span class="brand-ara"><span>Ara</span></span>
             </div>
-            <p class="brand-sub">Yerel İlan Platformu — Resmi Gizlilik Politikası Sayfası</p>
+            <p class="brand-sub">Android Mobil İlan Uygulaması — Gizlilik Politikası</p>
           </div>
         </div>
       </header>
 
       <section class="hero-card" aria-labelledby="sayfa-basligi">
-        <h1 id="sayfa-basligi">Gizlilik Politikası ve Kişisel Verilerin Korunması Aydınlatma Metni</h1>
+        <h1 id="sayfa-basligi">Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
         <p>
-          Bu sayfa, <strong>Fethiyede Ara</strong> mobil ve web uygulamasını kullanan kişilerin kişisel
-          verilerinin 6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) kapsamında nasıl işlendiğini,
-          saklandığını ve korunduğunu şeffaf biçimde açıklamak amacıyla hazırlanmıştır. Bu sayfaya
-          herhangi bir üyelik veya oturum açma işlemi gerektirmeden doğrudan erişebilirsiniz.
+          Bu gizlilik politikası, <strong>Fethiyede Ara</strong> Android mobil uygulamasını kullanırken
+          kişisel verilerinizin 6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) kapsamında nasıl
+          işlendiğini, korunduğunu ve silindiğini sade biçimde açıklar. Bu sayfaya hesap girişi yapmadan
+          doğrudan erişebilirsiniz.
         </p>
 
         <div class="meta-grid">
           <div class="meta-item">
-            <span class="meta-label">Uygulama / Marka:</span>
-            <span>Fethiyede Ara</span>
+            <span class="meta-label">Uygulama:</span>
+            <span>Fethiyede Ara (Android Mobil Uygulaması)</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Veri Sorumlusu:</span>
+            <span>Ömer Demirel</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">İletişim E-postası:</span>
             <a class="inline-link" href="mailto:fethiyedeara@gmail.com">fethiyedeara@gmail.com</a>
           </div>
-          <div class="meta-item">
-            <span class="meta-label">Yürürlük Tarihi:</span>
-            <mark class="todo-mark">[YÜRÜRLÜK TARİHİ - SONRADAN DOLDURULACAK]</mark>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Son Güncelleme:</span>
-            <mark class="todo-mark">[GÜNCELLEME TARİHİ - SONRADAN DOLDURULACAK]</mark>
-          </div>
-        </div>
-
-        <div class="notice-box" role="note">
-          <strong>Yayın Öncesi Tamamlanması Gereken Alanlar Uyarısı:</strong> Bu metin, uygulamanın mevcut
-          kaynak kodundaki gerçek veri işleme davranışlarına göre hazırlanmış bir taslaktır. Sarı/turuncu
-          ile işaretlenen <mark class="todo-mark">[...]</mark> alanları (veri sorumlusu adı soyadı, açık
-          adres, saklama süreleri ve hukuki doğrulama gerektiren noktalar) yayın öncesinde veri sorumlusu
-          tarafından kesinleştirilmelidir.
         </div>
       </section>
 
       <nav class="toc-card" aria-label="İçindekiler">
         <h2>İçindekiler</h2>
         <ol class="toc-list">
-          <li><a href="#bolum-1">1. Veri Sorumlusu ve İletişim Bilgileri</a></li>
+          <li><a href="#bolum-1">1. Veri Sorumlusu ve İletişim</a></li>
           <li><a href="#bolum-2">2. İşlenen Kişisel Veriler</a></li>
-          <li><a href="#bolum-3">3. İşleme Amaçları ve Hukuki Sebepler</a></li>
-          <li><a href="#bolum-4">4. Firebase Altyapısı Kullanımı</a></li>
-          <li><a href="#bolum-5">5. Google AdMob Reklamları</a></li>
-          <li><a href="#bolum-6">6. Google Fonts Kullanımı</a></li>
-          <li><a href="#bolum-7">7. Verilerin Paylaşılması</a></li>
-          <li><a href="#bolum-8">8. Verilerin Yurt Dışına Aktarılması</a></li>
-          <li><a href="#bolum-9">9. Saklama ve İmha Süreleri</a></li>
-          <li><a href="#bolum-10">10. KVKK Kapsamındaki Haklarınız ve Başvuru</a></li>
-          <li><a href="#bolum-11">11. Hesap Silme ve Veri Silme Süreci</a></li>
-          <li><a href="#bolum-12">12. Değişiklikler ve Yürürlük</a></li>
+          <li><a href="#bolum-3">3. Verilerin İşlenme Amaçları</a></li>
+          <li><a href="#bolum-4">4. Firebase, Google ve Reklam Hizmetleri</a></li>
+          <li><a href="#bolum-5">5. Paylaşım, Aktarım ve Saklama</a></li>
+          <li><a href="#bolum-6">6. Hesap Silme ve Kullanıcı Hakları</a></li>
+          <li><a href="#bolum-7">7. Politika Değişiklikleri</a></li>
         </ol>
       </nav>
 
       <main>
         <section id="bolum-1" class="policy-section">
-          <h2><span class="section-num">1</span> Veri Sorumlusunun Kimliği ve İletişim Bilgileri</h2>
+          <h2><span class="section-num">1</span> Veri Sorumlusu ve İletişim</h2>
           <p>
-            6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca kişisel verileriniz, veri
-            sorumlusu sıfatıyla aşağıdaki iletişim bilgileri üzerinden yönetilen <strong>Fethiyede Ara</strong>
-            platformu kapsamında işlenmektedir:
+            <strong>Fethiyede Ara</strong> Android mobil uygulamasında işlenen kişisel veriler bakımından
+            KVKK kapsamındaki veri sorumlusu bilgileri aşağıdadır:
           </p>
           <ul>
-            <li><strong>Uygulama / Marka Adı:</strong> Fethiyede Ara</li>
+            <li><strong>Uygulama Adı:</strong> Fethiyede Ara (Android Mobil Uygulaması)</li>
+            <li><strong>Veri Sorumlusu:</strong> Ömer Demirel</li>
             <li>
-              <strong>Veri Sorumlusu:</strong>
-              Ömer Demirel
-              <em>(Gerçek kişi veri sorumlusu)</em>
-            </li>
-            <li>
-              <strong>İletişim E-posta Adresi:</strong>
+              <strong>İletişim E-postası:</strong>
               <a class="inline-link" href="mailto:fethiyedeara@gmail.com">fethiyedeara@gmail.com</a>
             </li>
-            <li>
-              <strong>Yazışma / Başvuru Adresi:</strong>
-              <mark class="todo-mark">[VERİ SORUMLUSUNUN AÇIK ADRESİ - SONRADAN DOLDURULACAK]</mark>
-            </li>
           </ul>
+          <p>
+            Gizlilik politikası, kişisel verileriniz ve KVKK kapsamındaki tüm talepleriniz için yukarıdaki
+            e-posta adresi üzerinden doğrudan iletişime geçebilirsiniz.
+          </p>
           <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
         </section>
 
         <section id="bolum-2" class="policy-section">
           <h2><span class="section-num">2</span> İşlenen Kişisel Veriler</h2>
-          <p>
-            Fethiyede Ara uygulamasının kaynak kodunda yer alan özellikler kapsamında aşağıdaki veri
-            kategorileri işlenmektedir:
-          </p>
-
-          <h3>a) Kullanıcı Hesabı ve Oturum Bilgileri</h3>
+          <p>Uygulamayı kullanmanız sırasında yalnızca aşağıdaki bilgiler işlenir:</p>
           <ul>
             <li>
-              <strong>Kimlik ve iletişim verileri:</strong> Kayıt sırasında alınan <strong>ad ve soyad</strong>,
-              benzersiz <strong>kullanıcı adı</strong>, <strong>e-posta adresi</strong>, kimlik doğrulama
-              sağlayıcı türü (<code>password</code> veya varsa önceki hesaplar için <code>google</code>),
-              Firebase kullanıcı kimliği (<code>uid</code>) ve hesap oluşturulma zamanı.
+              <strong>Hesap ve İletişim Bilgileri:</strong> Kayıt olurken girdiğiniz ad, soyad, kullanıcı
+              adı ve e-posta adresi; ayrıca şifreniz (kimlik doğrulama sistemi tarafından güvenli biçimde
+              işlenir, açık olarak saklanmaz) ve hesap durumu bilgileriniz.
             </li>
             <li>
-              <strong>Şifre güvenliği:</strong> Parolanız Firebase Authentication tarafından güvenli özet
-              olarak işlenir; uygulama veritabanında düz metin şifre tutulmaz.
+              <strong>İlan Bilgileri ve Fotoğraflar:</strong> Oluşturduğunuz ilanların başlığı, açıklaması,
+              fiyatı, ürün durumu, kategorisi, listeden elle seçtiğiniz ilçe/mahalle bilgisi, ilan onay
+              durumu (varsa ret nedeni), ilanlara eklediğiniz en fazla 5 adet fotoğraf ve profil
+              fotoğrafınız. Büyük boyutlu ilan fotoğrafları yüklenmeden önce cihazınızda küçültülür;
+              küçültülmeyen görseller ile profil fotoğrafları orijinal haliyle yüklenir.
             </li>
             <li>
-              <strong>Hesap durumu ve tercihler:</strong> Yönetici moderasyonu sonucu oluşan hesap durumu
-              (aktif/askıda ve varsa işlem nedeni), mesajlaşma/okundu tercihi, bildirim ayarları ile cihazda
-              yerel depolamada (<code>localStorage</code>) saklanan “Beni hatırla” e-posta tercihi, favori
-              ilan kimlikleri, son 30 görüntülenen ilan geçmişi, yerel görüntüleme sayacı ve engellenen
-              kullanıcı kimlikleri.
+              <strong>Mesajlaşma ve Sohbet Bilgileri:</strong> Alıcı ve satıcı arasındaki sohbetlerde
+              ilgili ilan bilgisi, katılımcı kullanıcı adları, gönderilen mesaj metinleri, gönderim
+              zamanları ve kullanıcı bazlı sohbet gizleme kayıtları tutulur. Mevcut sürümde sohbet içinde
+              fotoğraf veya dosya gönderimi, okundu bilgisi iletimi ya da çevrimiçi durum takibi yapılmaz.
+            </li>
+            <li>
+              <strong>Şikâyet, Bildirim ve Cihaz Tercihleri:</strong> Kullanıcı şikâyetleri, yönetici
+              inceleme kayıtları, yeni mesaj ve ilan durumuna dair uygulama içi bildirimler, Android
+              bildirim izni durumu; ayrıca cihazınızda tutulan favori ilanlar, son görüntülenen ilan
+              geçmişi, yerel görüntüleme sayacı, engellenen kullanıcılar ve “Beni hatırla” e-posta tercihi.
+            </li>
+            <li>
+              <strong>Bağlantı ve Reklam Verileri:</strong> Sunucu bağlantıları ve reklam gösterimi
+              sırasında Google altyapısı tarafından IP adresi, cihaz ve ağ bilgileri, reklam kimliği ve
+              reklam etkileşim verileri işlenebilir.
             </li>
           </ul>
 
-          <h3>b) İlan Bilgileri ve İlan Fotoğrafları</h3>
-          <ul>
-            <li>
-              <strong>İlan metin ve detay verileri:</strong> İlan başlığı, açıklaması, fiyatı, ürün durumu
-              (ikinci el veya sıfır), kategori, kullanıcının listeden <strong>manuel olarak seçtiği</strong>
-              Fethiye ilçe/mahalle bilgisi, ilan durumu (beklemede, onaylı, reddedildi, arşiv) ve varsa
-              yönetici ret nedeni.
-            </li>
-            <li>
-              <strong>İlan fotoğrafları:</strong> İlan başına en fazla 5 adet görsel yüklenebilir. 300 KB
-              üzerindeki görseller cihazda yeniden boyutlandırılıp JPEG biçiminde sıkıştırılır; 300 KB ve altı
-              görseller sıkıştırılmadan yüklenir (sıkıştırılmayan dosyalarda görselin kendi EXIF meta verileri
-              bulunabilir).
-            </li>
-          </ul>
-
-          <h3>c) Profil Fotoğrafı</h3>
-          <p>
-            Kullanıcı profil fotoğrafı yüklediğinde ilgili görsel (sıkıştırılmadan) Firebase Storage üzerinde
-            saklanır ve erişim bağlantısı Firebase Auth kullanıcı profiline ve cihaz içi önbelleğe yazılır.
-          </p>
-
-          <h3>ç) Mesajlar ve Sohbet Bilgileri</h3>
-          <p>
-            Alıcı ve satıcı arasındaki sohbetlerde; ilgili ilanın kimliği/başlığı/fiyatı/kapak görseli,
-            katılımcıların kullanıcı kimlikleri ve kullanıcı adları, gönderilen metin mesajları, zaman
-            damgaları ile kullanıcı bazlı sohbet gizleme/silme zaman damgası kayıtları tutulur.
-          </p>
           <div class="notice-box" role="note">
-            <strong>Mesajlaşma Şifreleme Bilgilendirmesi:</strong> Uygulama içi mesajlaşmada <strong>uçtan uca
-            şifreleme (E2EE) bulunmamaktadır</strong>. Mesaj metinleri Cloud Firestore veritabanında
-            <strong>düz metin</strong> olarak saklanır (aktarım sırasında HTTPS/TLS ve bulut altyapısı
-            düzeyinde standart şifreleme uygulanır). Mevcut sürümde sohbet içinde fotoğraf/dosya gönderimi,
-            aktif okundu bilgisi iletimi veya çevrimiçi durum takibi yapılmamaktadır.
+            <strong>Mesaj Gizliliği Hakkında Önemli Bilgi:</strong> Uygulama içi mesajlar
+            <strong>uçtan uca şifreli değildir</strong>. Mesajlar güvenli bağlantı üzerinden iletilir ancak
+            sunucu veritabanında düz metin olarak saklanır.
           </div>
 
-          <h3>d) Şikâyetler ve Yönetici İşlem Kayıtları</h3>
-          <p>
-            Bir kullanıcı veya ilan şikâyet edildiğinde; şikâyet eden ve şikâyet edilen kullanıcı bilgileri,
-            ilgili ilan bilgisi, şikâyet nedeni ve açıklaması ile inceleme sonucu/notu <code>reports</code>
-            koleksiyonunda saklanır. Yönetici tarafından yapılan ilan onayı/reddi/arşivleme, hesap askıya
-            alma/aktifleştirme ve şikâyet güncelleme işlemleri ise <code>adminLogs</code> koleksiyonunda
-            denetim kaydı olarak tutulur.
-          </p>
-
-          <h3>e) Uygulama İçi Bildirim Bilgileri</h3>
-          <p>
-            Yeni mesaj ve ilan onay/ret durumları için uygulama içi bildirim kayıtları (<code>notifications</code>:
-            hedef kullanıcı kimliği, bildirim türü, başlık, kısa özet metin, ilgili ilan/sohbet kimliği,
-            okundu bilgisi ve tarih) tutulur. Ayrıca Android 13 ve üzeri cihazlarda <code>POST_NOTIFICATIONS</code>
-            izin durumu cihazda kontrol edilir.
-          </p>
-
           <div class="info-box" role="note">
-            <strong>Uygulamada Bulunmayan Veri Toplama Sistemleri:</strong> Fethiyede Ara uygulamasında
-            <strong>GPS / cihaz konumu takibi</strong> (<code>geolocation</code>), <strong>Firebase Cloud
-            Messaging (FCM) uzaktan push bildirimi</strong> ve <strong>Firebase Analytics</strong> veya
-            üçüncü taraf davranışsal analiz SDK’sı <strong>bulunmamaktadır</strong>.
+            <strong>Uygulamada Bulunmayan Özellikler:</strong> Fethiyede Ara uygulamasında GPS veya
+            cihaz konum takibi, uzaktan anlık bildirim servisi ve kullanıcı davranışlarını izleyen
+            analitik araçları bulunmamaktadır. İlanlardaki konum bilgisi yalnızca listeden seçtiğiniz
+            ilçe ve mahalle adıdır.
           </div>
           <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
         </section>
 
         <section id="bolum-3" class="policy-section">
-          <h2><span class="section-num">3</span> Kişisel Verilerin İşlenme Amaçları ve Hukuki Sebepleri</h2>
-          <p>Toplanan veriler yalnızca aşağıdaki amaçlarla işlenmektedir:</p>
-          <ul>
-            <li>Üyelik kaydının oluşturulması, oturum güvenliğinin ve şifre sıfırlamanın sağlanması,</li>
-            <li>İlanların oluşturulması, yönetici moderasyonundan geçirilmesi ve platformda yayınlanması,</li>
-            <li>Alıcılar ve satıcılar arasında uygulama içi mesajlaşma olanağının sunulması,</li>
-            <li>Kullanıcı engelleme, şikâyet inceleme ve kötüye kullanımın önlenmesi süreçlerinin yürütülmesi,</li>
-            <li>İlan ve mesaj durumlarına ilişkin uygulama içi bildirimlerin gösterilmesi,</li>
-            <li>Android uygulamasında reklam gösteriminin sağlanması,</li>
-            <li>Kullanıcı destek taleplerinin ve KVKK başvurularının yanıtlanması.</li>
-          </ul>
+          <h2><span class="section-num">3</span> Verilerin İşlenme Amaçları</h2>
           <p>
-            <strong>KVKK md. 5 Kapsamında Hukuki Sebepler
-            <mark class="todo-mark">[HUKUKİ DOĞRULAMA GEREKTİRİR]</mark>:</strong>
-            Mevcut uygulamada kayıt sırasında Kullanım Şartları ve Gizlilik Politikası onay kutusu yer almakta,
-            ancak her veri kategorisi için ayrı rıza/işleme eşleştirmesi kod düzeyinde ayrıştırılmamaktadır.
-            Hukuki inceleme sonucunda aşağıdaki dayanakların kesinleştirilmesi gerekir:
+            Kişisel verileriniz, KVKK’da öngörülen temel ilkelere uygun olarak yalnızca aşağıdaki amaçlarla
+            işlenir:
           </p>
           <ul>
-            <li>
-              Hesap, ilan ve mesajlaşma verileri: KVKK md. 5/2-c (bir sözleşmenin kurulması veya ifasıyla
-              doğrudan ilgili olması) ve md. 5/2-f (meşru menfaat)
-              <mark class="todo-mark">[HUKUKÇU TARAFINDAN DOĞRULANACAK]</mark>.
-            </li>
-            <li>
-              Şikâyet ve yönetici denetim kayıtları: KVKK md. 5/2-ç (hukuki yükümlülük), md. 5/2-e (hakkın
-              tesisi/korunması) ve md. 5/2-f (meşru menfaat)
-              <mark class="todo-mark">[HUKUKÇU TARAFINDAN DOĞRULANACAK]</mark>.
-            </li>
-            <li>
-              AdMob reklam tanımlayıcıları ile kişiselleştirilmiş reklam gösterimi (aktif edilmesi halinde):
-              KVKK md. 5/1 uyarınca açık rıza gerektirip gerektirmediği
-              <mark class="todo-mark">[HUKUKÇU TARAFINDAN DOĞRULANACAK]</mark>.
-            </li>
+            <li>Kullanıcı hesabınızı oluşturmak, oturum güvenliğini ve şifre sıfırlama işlemlerini yürütmek,</li>
+            <li>İlanlarınızı almak, incelemek, onaylamak veya reddetmek ve platformda yayınlamak,</li>
+            <li>Alıcılar ve satıcılar arasında uygulama içi mesajlaşmayı sağlamak,</li>
+            <li>Engelleme ve şikâyet süreçleriyle platform güvenliğini korumak,</li>
+            <li>İlan durumu ve yeni mesajlar hakkında uygulama içi bildirimler göstermek,</li>
+            <li>Android uygulamasında reklam gösterimi sunmak ve destek/KVKK başvurularınızı yanıtlamak.</li>
           </ul>
           <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
         </section>
 
         <section id="bolum-4" class="policy-section">
-          <h2><span class="section-num">4</span> Firebase Authentication, Cloud Firestore ve Firebase Storage Kullanımı</h2>
+          <h2><span class="section-num">4</span> Firebase, Google ve Reklam Hizmetleri</h2>
           <p>
-            Uygulamanın teknik altyapısı Google LLC tarafından sunulan <strong>Firebase</strong> servisleri
-            üzerine kuruludur:
+            Fethiyede Ara Android uygulamasının altyapısı ve reklam gösterimi için Google tarafından
+            sunulan aşağıdaki hizmetler kullanılır:
           </p>
           <ul>
             <li>
-              <strong>Firebase Authentication:</strong> E-posta/şifre ile kayıt, giriş, oturum kalıcılığı,
-              şifre sıfırlama ve hesap silme öncesi yeniden doğrulama işlemlerini yürütür.
+              <strong>Firebase (Kimlik Doğrulama, Veritabanı ve Dosya Depolama):</strong> Üyelik girişi,
+              kayıt ve şifre yenileme işlemleri; kullanıcı hesapları, ilanlar, mesajlar, bildirimler ve
+              şikâyet kayıtlarının saklanması; ilan ve profil fotoğraflarının barındırılması Firebase
+              altyapısı üzerinden sağlanır.
             </li>
             <li>
-              <strong>Cloud Firestore:</strong> Kullanıcı profilleri, özel kullanıcı bilgileri
-              (<code>users/{uid}/private/info</code>), gizlilik/bildirim ayarları, kullanıcı adları,
-              ilanlar, sohbetler, mesajlar, uygulama içi bildirimler, şikâyetler ve yönetici denetim
-              kayıtları Cloud Firestore veritabanında saklanır.
+              <strong>Google AdMob Reklamları:</strong> Android uygulamasının alt kısmında banner reklam,
+              ilan gönderme aşamasında ise ödüllü reklam gösterilir. Google AdMob; reklamların sunulması,
+              ölçümü ve sahteciliğin önlenmesi amacıyla reklam kimliği, IP adresi, cihaz/ağ bilgileri ve
+              reklam etkileşim verilerini kendi gizlilik kuralları çerçevesinde işleyebilir.
             </li>
             <li>
-              <strong>Firebase Storage:</strong> Yüklenen ilan fotoğrafları ve profil fotoğrafları
-              <code>fethiyede-ara.firebasestorage.app</code> depolama alanında barındırılır.
+              <strong>Google Fonts:</strong> Uygulama yazı tiplerinin yüklenmesi sırasında Google
+              sunucularına bağlantı kurulur; bu sırada cihazınızın IP adresi ve standart bağlantı
+              bilgileri Google sunucularına iletilebilir.
             </li>
           </ul>
-          <p>
-            İstemci ile Firebase sunucuları arasındaki tüm iletişim HTTPS/TLS üzerinden gerçekleşir;
-            veritabanı ve dosya erişimleri Firestore ve Storage güvenlik kurallarıyla sınırlandırılmıştır.
-          </p>
           <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
         </section>
 
         <section id="bolum-5" class="policy-section">
-          <h2><span class="section-num">5</span> Google AdMob Banner ve Ödüllü Reklamları</h2>
-          <p>
-            Fethiyede Ara Android uygulamasında reklam gösterimi amacıyla <strong>Google AdMob SDK
-            (<code>@capacitor-community/admob</code>)</strong> kullanılmaktadır:
-          </p>
+          <h2><span class="section-num">5</span> Verilerin Paylaşılması, Aktarılması ve Saklanması</h2>
+          <h3>Verilerin Paylaşılması</h3>
           <ul>
-            <li>Uygulama ekranlarının alt bölümünde <strong>banner reklam</strong> gösterilir.</li>
-            <li>İlan gönderme akışı öncesinde <strong>ödüllü (rewarded) reklam</strong> gösterilir.</li>
+            <li>
+              <strong>Diğer Kullanıcılar:</strong> Onaylanan ilanlarınız, ilan fotoğraflarınız, seçtiğiniz
+              ilçe/mahalle ve kullanıcı adınız diğer kullanıcılar tarafından görülür. Mesajlarınız yalnızca
+              ilgili sohbetin karşı tarafıyla paylaşılır. Ad-soyadınız ve e-posta adresiniz diğer
+              kullanıcılara gösterilmez.
+            </li>
+            <li>
+              <strong>Platform Yöneticisi ve Hizmet Sağlayıcılar:</strong> İlan inceleme ve şikâyet
+              yönetimi amacıyla yetkili yönetici; teknik altyapı ve reklam gösterimi amacıyla ise Google
+              (Firebase, AdMob, Google Fonts) ilgili verilere erişebilir. Yasal bir zorunluluk veya resmi
+              talep halinde yetkili kamu kurumlarıyla paylaşım yapılabilir.
+            </li>
           </ul>
+
+          <h3>Yurt Dışına Veri Aktarımı</h3>
           <p>
-            Reklamların yüklenmesi, gösterilmesi, sıklık sınırlandırılması, performans ölçümü ve sahtecilik /
-            geçersiz trafik önleme amaçlarıyla Google Mobile Ads SDK tarafından aşağıdaki veriler kendi
-            politikaları çerçevesinde işlenebilir:
+            Kullanılan Google Firebase, Google AdMob ve Google Fonts hizmetlerinin küresel bulut
+            altyapısı üzerinde çalışması nedeniyle kişisel verileriniz ve teknik bağlantı bilgileriniz
+            Türkiye dışındaki sunuculara aktarılabilir, bu sunucularda işlenebilir ve saklanabilir.
           </p>
-          <ul>
-            <li>Android Reklam Kimliği (AAID / Advertising ID),</li>
-            <li>IP adresi ve ağ bağlantı durumu,</li>
-            <li>Cihaz bilgileri (model, işletim sistemi sürümü, ekran/dil ayarları vb.) ve reklam etkileşim verileri.</li>
-          </ul>
-          <div class="notice-box" role="note">
-            <strong>AdMob Rıza ve İzin Mekanizması Notu:</strong> Mevcut uygulama kaynak kodunda Google User
-            Messaging Platform (UMP) üzerinden reklam rıza formu veya kişiselleştirilmemiş reklam seçimi
-            ekranı henüz entegre edilmemiştir. Ayrıca Android manifest dosyasında <code>AD_ID</code> izni
-            doğrudan yazılmamış olsa da derleme aşamasında AdMob SDK bağımlılıkları tarafından eklenebilir.
-            Bu hususlar Google Play Veri Güvenliği beyanı ve KVKK açık rıza gereklilikleri açısından yayın
-            öncesinde değerlendirilmelidir:
-            <mark class="todo-mark">[ADMOB RIZA/İZİN YAPILANDIRMASI NETLEŞTİRİLECEK]</mark>.
-          </div>
+
+          <h3>Saklama Süreleri</h3>
+          <p>
+            Verileriniz; hesabınız açık olduğu sürece, ilan ve iletişim süreçlerinin gerektirdiği dönem
+            boyunca ve mevzuattan doğabilecek yükümlülükler kapsamında saklanır. Mevcut sistemde tüm veri
+            türleri için önceden belirlenmiş otomatik bir silme süresi tanımlı değildir. Cihazınızda
+            tutulan favori ve görüntüleme gibi yerel tercihler, siz uygulama verilerini temizleyene veya
+            uygulamayı kaldırana kadar cihazınızda kalabilir.
+          </p>
           <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
         </section>
 
         <section id="bolum-6" class="policy-section">
-          <h2><span class="section-num">6</span> Google Fonts Kullanımı</h2>
+          <h2><span class="section-num">6</span> Hesap Silme ve Kullanıcı Hakları</h2>
+          <h3>Hesap Silme Süreci ve Mevcut Sistem Durumu</h3>
           <p>
-            Uygulama ve web sayfalarındaki yazı tiplerinin (<code>DM Sans</code> ve <code>Plus Jakarta Sans</code>)
-            yüklenmesi için Google LLC tarafından sağlanan <strong>Google Fonts</strong>
-            (<code>fonts.googleapis.com</code> ve <code>fonts.gstatic.com</code>) servisine bağlantı
-            kurulmaktadır. Bu teknik istek sırasında kullanıcının IP adresi ve standart HTTP tarayıcı/cihaz
-            başlıkları Google sunucularına iletilebilir.
+            Uygulama içindeki <strong>Ayarlar &gt; Gizlilik ve Güvenlik &gt; Hesabı Sil</strong> adımını
+            izleyerek veya <a class="inline-link" href="mailto:fethiyedeara@gmail.com">fethiyedeara@gmail.com</a>
+            adresine yazarak hesap silme talebinde bulunabilirsiniz.
+          </p>
+          <ul>
+            <li>
+              <strong>Otomatik silinen veriler:</strong> Uygulamadan hesabınızı sildiğinizde tüm
+              ilanlarınız, ilan ve profil fotoğraflarınız, bildirimleriniz, hesabınıza bağlı cihaz içi
+              tercihleriniz ve giriş hesabınız silinir.
+            </li>
+            <li>
+              <strong>Mevcut sistemde otomatik silinmeyen kayıtlar:</strong> Mevcut teknik yapı
+              nedeniyle; kullanıcı profili ile ad-soyad ve e-posta kayıtlarınız, kullanıcı adı kaydınız,
+              taraf olduğunuz sohbet ve mesajlar, şikâyet ve yönetici denetim kayıtları ile hesabınıza
+              doğrudan bağlı olmayan bazı yerel cihaz kayıtları (örneğin yerel görüntüleme sayacı ve
+              hatırlanan e-posta) hesap silme işlemi sırasında otomatik olarak silinmemektedir.
+            </li>
+            <li>
+              <strong>Sohbet silme:</strong> Bir sohbeti sildiğinizde konuşma sunucudan silinmez;
+              yalnızca kendi ekranınızdan gizlenir.
+            </li>
+          </ul>
+          <p>
+            Hesabınızı sildikten sonra sistemde kalan ve yasal olarak saklanması gerekmeyen kişisel
+            verilerinizin silinmesini talep etmek için <strong>fethiyedeara@gmail.com</strong> adresine
+            başvurabilirsiniz.
+          </p>
+
+          <h3>KVKK Kapsamındaki Haklarınız ve Başvuru Yöntemi</h3>
+          <p>
+            6698 sayılı KVKK’nın 11. maddesi uyarınca; kişisel verilerinizin işlenip işlenmediğini
+            öğrenme, işlenmişse bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp
+            kullanılmadığını öğrenme, yurt içi veya yurt dışında aktarıldığı üçüncü kişileri bilme,
+            eksik veya yanlış işlenmişse düzeltilmesini isteme, kanuni şartlar çerçevesinde silinmesini
+            veya yok edilmesini talep etme, yapılan işlemlerin aktarılan üçüncü kişilere bildirilmesini
+            isteme, otomatik sistemlerle analiz sonucu aleyhinize bir durum oluşmasına itiraz etme ve
+            kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme
+            haklarına sahipsiniz.
+          </p>
+          <p>
+            Bu haklarınıza ilişkin tüm başvurularınızı
+            <a class="inline-link" href="mailto:fethiyedeara@gmail.com">fethiyedeara@gmail.com</a>
+            adresine iletebilirsiniz. Başvurularınız talebin niteliğine göre en kısa sürede ve en geç
+            <strong>30 gün</strong> içinde sonuçlandırılır.
           </p>
           <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
         </section>
 
         <section id="bolum-7" class="policy-section">
-          <h2><span class="section-num">7</span> Verilerin Kimlerle ve Hangi Amaçlarla Paylaşılabileceği</h2>
-          <p>Kişisel verileriniz yalnızca aşağıdaki taraflarla ve belirtilen amaçlarla paylaşılabilir:</p>
-          <ul>
-            <li>
-              <strong>Diğer Platform Kullanıcıları:</strong> Yönetici tarafından onaylanan ilanlar (başlık,
-              açıklama, fiyat, ürün durumu, kategori, seçilen ilçe/mahalle, ilan fotoğrafları ve
-              <code>@kullanıcıAdı</code>) tüm kullanıcılara açık şekilde görüntülenir. Sohbet mesajları
-              yalnızca sohbetin iki tarafına açıktır. Ad-soyad ve e-posta adresiniz diğer kullanıcılara
-              gösterilmez.
-            </li>
-            <li>
-              <strong>Platform Yöneticisi:</strong> İlanların onaylanması/reddedilmesi, şikâyetlerin
-              incelenmesi ve topluluk kurallarına aykırı hesapların moderasyonu amacıyla yetkili yönetici
-              hesabı tarafından görüntülenebilir.
-            </li>
-            <li>
-              <strong>Altyapı ve Reklam Hizmet Sağlayıcıları (Google LLC):</strong> Kimlik doğrulama,
-              veritabanı, dosya depolama, yazı tipi sunumu ve Android reklam gösterimi için Google Firebase,
-              Google AdMob ve Google Fonts altyapıları kapsamında işlenir.
-            </li>
-            <li>
-              <strong>Yetkili Kamu Kurum ve Kuruluşları:</strong> Yasal yükümlülüklerin yerine getirilmesi
-              veya hukuka uygun resmi talep bulunması halinde yetkili mercilerle paylaşılabilir.
-            </li>
-          </ul>
-          <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
-        </section>
-
-        <section id="bolum-8" class="policy-section">
-          <h2><span class="section-num">8</span> Verilerin Yurt Dışına Aktarılması</h2>
+          <h2><span class="section-num">7</span> Politika Değişiklikleri</h2>
           <p>
-            Fethiyede Ara uygulamasının kullandığı Google Firebase (Authentication, Cloud Firestore,
-            Firebase Storage), Google AdMob ve Google Fonts hizmetleri Google LLC’nin küresel bulut
-            altyapısı üzerinde çalışmaktadır. Bu nedenle kişisel verileriniz ve teknik uygulama verileriniz
-            Türkiye dışındaki sunuculara aktarılabilir, bu sunucularda işlenebilir ve saklanabilir.
+            Bu Gizlilik Politikası, Fethiyede Ara Android uygulamasında yapılan güncellemeler veya
+            mevzuatta meydana gelebilecek değişiklikler doğrultusunda veri sorumlusu tarafından
+            güncellenebilir. Güncellenen metin bu sayfada yayınlandığı tarihten itibaren geçerli olur.
           </p>
-          <p>
-            <mark class="todo-mark">[YURT DIŞI VERİ AKTARIMI HUKUKİ MEKANİZMASI DOĞRULANACAK]</mark> —
-            6698 sayılı KVKK’nın 9. maddesi çerçevesinde yurt dışına veri aktarımının dayandırılacağı hukuki
-            şartlar (yeterlilik kararı, standart sözleşme hükümleri veya açık rıza vb.) yayın öncesinde
-            hukuki inceleme ile kesinleştirilmelidir.
-          </p>
-          <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
-        </section>
-
-        <section id="bolum-9" class="policy-section">
-          <h2><span class="section-num">9</span> Saklama ve İmha Süreleri</h2>
-          <p>
-            Mevcut uygulama kaynak kodunda veri kategorileri için otomatik silme süresi (TTL) tanımlı
-            değildir. Kesin saklama ve imha süreleri veri sorumlusu tarafından belirlenerek aşağıdaki alanlara
-            işlenmelidir:
-          </p>
-          <ul>
-            <li>
-              <strong>Hesap, kimlik ve özel profil/ayar verileri:</strong>
-              <mark class="todo-mark">[SAKLAMA SÜRESİ BELİRLENECEK]</mark>
-            </li>
-            <li>
-              <strong>İlan kayıtları ve ilan/profil fotoğrafları:</strong>
-              <mark class="todo-mark">[SAKLAMA SÜRESİ BELİRLENECEK]</mark>
-            </li>
-            <li>
-              <strong>Sohbet ve mesaj içerikleri:</strong>
-              <mark class="todo-mark">[SAKLAMA SÜRESİ BELİRLENECEK]</mark>
-            </li>
-            <li>
-              <strong>Şikâyetler ve yönetici denetim kayıtları:</strong>
-              <mark class="todo-mark">[SAKLAMA SÜRESİ BELİRLENECEK]</mark>
-            </li>
-            <li>
-              <strong>Uygulama içi bildirim kayıtları:</strong>
-              <mark class="todo-mark">[SAKLAMA SÜRESİ BELİRLENECEK]</mark>
-            </li>
-            <li>
-              <strong>Cihaz içi yerel depolama (<code>localStorage</code>):</strong> Kullanıcı oturumunu
-              kapatana, hesabını silene veya cihazdaki uygulama/tarayıcı verilerini temizleyene kadar
-              (kullanıcı kimliği içermeyen yerel anahtarlar ayrıca temizlenmedikçe cihazda kalabilir).
-            </li>
-          </ul>
-          <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
-        </section>
-
-        <section id="bolum-10" class="policy-section">
-          <h2><span class="section-num">10</span> KVKK Kapsamındaki Haklarınız ve Başvuru Yöntemi</h2>
-          <p>6698 sayılı KVKK’nın 11. maddesi uyarınca veri sorumlusuna başvurarak aşağıdaki haklara sahipsiniz:</p>
-          <ol>
-            <li>Kişisel verilerinizin işlenip işlenmediğini öğrenme,</li>
-            <li>Kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme,</li>
-            <li>Kişisel verilerinizin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme,</li>
-            <li>Yurt içinde veya yurt dışında kişisel verilerin aktarıldığı üçüncü kişileri bilme,</li>
-            <li>Kişisel verilerin eksik veya yanlış işlenmiş olması hâlinde bunların düzeltilmesini isteme,</li>
-            <li>KVKK’nın 7. maddesinde öngörülen şartlar çerçevesinde kişisel verilerin silinmesini veya yok edilmesini isteme,</li>
-            <li>(5) ve (6) numaralı bentler uyarınca yapılan işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme,</li>
-            <li>İşlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle kişinin kendisi aleyhine bir sonucun ortaya çıkmasına itiraz etme,</li>
-            <li>Kişisel verilerin kanuna aykırı olarak işlenmesi sebebiyle zarara uğraması hâlinde zararın giderilmesini talep etme.</li>
-          </ol>
-          <p>
-            <strong>Başvuru Yöntemi:</strong> KVKK kapsamındaki taleplerinizi
-            <a class="inline-link" href="mailto:fethiyedeara@gmail.com">fethiyedeara@gmail.com</a>
-            e-posta adresine veya <mark class="todo-mark">[VERİ SORUMLUSUNUN YAZILI BAŞVURU ADRESİ - SONRADAN DOLDURULACAK]</mark>
-            üzerinden iletebilirsiniz. Başvurularınız talebin niteliğine göre en kısa sürede ve en geç
-            <strong>30 gün</strong> içinde ücretsiz olarak sonuçlandırılır (işlemin ayrıca bir maliyet
-            gerektirmesi hâlinde Kişisel Verileri Koruma Kurulunca belirlenen tarife uygulanabilir).
-          </p>
-          <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
-        </section>
-
-        <section id="bolum-11" class="policy-section">
-          <h2><span class="section-num">11</span> Hesap Silme ve Veri Silme Süreci</h2>
-          <p>
-            Kullanıcılar diledikleri zaman uygulama içindeki <strong>Ayarlar &gt; Gizlilik ve Güvenlik &gt;
-            Hesabı Sil</strong> adımını izleyerek (mevcut şifre veya hesap sağlayıcısı ile yeniden kimlik
-            doğrulama ve onay metni sonrasında) hesaplarını silme işlemi başlatabilir veya
-            <a class="inline-link" href="mailto:fethiyedeara@gmail.com">fethiyedeara@gmail.com</a>
-            adresine e-posta göndererek veri/hesap silme talebinde bulunabilirler.
-          </p>
-
-          <h3>Mevcut Uygulama Kodundaki Gerçek Silme Kapsamı</h3>
-          <ul>
-            <li>
-              <strong>Hesap silme işleminde otomatik silinen veriler:</strong> Kullanıcının oluşturduğu tüm
-              ilanlar (<code>listings</code>), ilan fotoğrafları ve profil fotoğrafı (Firebase Storage),
-              kullanıcıya ait bildirim kayıtları (<code>notifications</code>), kullanıcı kimliğine bağlı
-              cihaz içi tercihler (<code>localStorage</code>) ve Firebase Authentication kullanıcı kaydı
-              kalıcı olarak silinir.
-            </li>
-            <li>
-              <strong>Mevcut kod ve Firestore güvenlik kuralları gereği otomatik SİLİNMEYEN kayıtlar:</strong>
-              Mevcut istemci kodu ve <code>firestore.rules</code> kuralları nedeniyle;
-              <code>users/{uid}</code> profil kaydı, <code>users/{uid}/private/info</code> (ad-soyad ve
-              e-posta), <code>users/{uid}/private/settings</code>, <code>users/{uid}/deletedConversations</code>,
-              <code>usernames/{username}</code> rezervasyonu, kullanıcının taraf olduğu
-              <code>conversations</code> ve <code>messages</code> kayıtları, <code>reports</code>
-              (şikâyet kayıtları), <code>adminLogs</code> (yönetici denetim kayıtları) ile cihazda
-              kullanıcı kimliği son eki taşımayan yerel anahtarlar (<code>fethiyede_ara_listing_views</code>,
-              <code>fethiyede_ara_remembered_email</code>) hesap silme sırasında otomatik olarak silinmemektedir.
-            </li>
-            <li>
-              <strong>Sohbet silme davranışı:</strong> Kullanıcı bir sohbeti sildiğinde sohbet ve mesaj
-              belgeleri veritabanından silinmez; yalnızca ilgili kullanıcının sohbet listesinden gizlenir
-              ve silme tarihinden önceki mesajlar kullanıcıya gösterilmez.
-            </li>
-          </ul>
-
-          <div class="notice-box" role="note">
-            <strong>Önemli Tamamlama Notu:</strong>
-            <mark class="todo-mark">[HESAP SİLME SONRASI KALICI TEMİZLİK SÜRECİ NETLEŞTİRİLECEK]</mark> —
-            Google Play Console Hesap Silme politikası ve KVKK md. 7 uyumluluğu için, otomatik silinmeyen
-            Firestore kayıtlarının sunucu tarafında (ör. Cloud Functions / Admin SDK ile) temizlenip
-            temizlenmeyeceği veya talep üzerine manuel imha prosedürü yayın öncesinde kesinleştirilmelidir.
-          </div>
-          <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
-        </section>
-
-        <section id="bolum-12" class="policy-section">
-          <h2><span class="section-num">12</span> Gizlilik Politikası Değişiklikleri ve Yürürlük Tarihi</h2>
-          <p>
-            Bu Gizlilik Politikası, uygulamadaki teknik güncellemeler veya yürürlükteki mevzuatta meydana
-            gelebilecek değişiklikler doğrultusunda veri sorumlusu tarafından güncellenebilir. Güncellenen
-            metin bu sayfada yayınlandığı tarihte yürürlüğe girer.
-          </p>
-          <ul>
-            <li>
-              <strong>Yürürlük Tarihi:</strong>
-              <mark class="todo-mark">[YÜRÜRLÜK TARİHİ - SONRADAN DOLDURULACAK]</mark>
-            </li>
-            <li>
-              <strong>Son Güncelleme Tarihi:</strong>
-              <mark class="todo-mark">[GÜNCELLEME TARİHİ - SONRADAN DOLDURULACAK]</mark>
-            </li>
-          </ul>
           <div class="back-top-row"><a class="back-top-link" href="#ust">Yukarı Dön ↑</a></div>
         </section>
       </main>
 
       <footer class="site-footer">
-        <p><strong>Fethiyede Ara</strong> — Gizlilik Politikası</p>
+        <p><strong>Fethiyede Ara</strong> — Android Mobil Uygulaması Gizlilik Politikası</p>
         <p>
           Veri Sorumlusu: Ömer Demirel • İletişim:
           <a class="inline-link" href="mailto:fethiyedeara@gmail.com">fethiyedeara@gmail.com</a>
