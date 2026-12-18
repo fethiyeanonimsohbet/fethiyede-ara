@@ -4,6 +4,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocsFromServer,
   onSnapshot,
   orderBy,
   query,
@@ -97,6 +98,35 @@ function getTimestampMs(value: unknown): number {
   return 0;
 }
 
+function mapAdminUserDocs(
+  docs: { id: string; data: () => unknown }[]
+): AdminUserRecord[] {
+  return docs
+    .map((d) => {
+      const data = d.data() as Partial<AdminUserRecord>;
+      return {
+        uid: data.uid ?? d.id,
+        username: data.username ?? d.id.slice(0, 8),
+        createdAt: data.createdAt,
+        accountStatus: data.accountStatus,
+        statusReason: data.statusReason,
+        statusUpdatedAt: data.statusUpdatedAt,
+        statusUpdatedBy: data.statusUpdatedBy,
+      } satisfies AdminUserRecord;
+    })
+    .sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
+}
+
+function formatAdminUsersError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code: string }).code)
+      : '';
+  const message =
+    err instanceof Error ? err.message : typeof err === 'string' ? err : 'Bilinmeyen hata';
+  return code ? `${code}: ${message}` : message;
+}
+
 function AppContent() {
   const [screen, setScreen] = useState<ScreenId>('splash');
   const [history, setHistory] = useState<ScreenId[]>([]);
@@ -117,6 +147,9 @@ function AppContent() {
   const [myListings, setMyListings] = useState<Listing[]>([]);
   const [adminListings, setAdminListings] = useState<Listing[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUserRecord[]>([]);
+  const [adminUsersLoading, setAdminUsersLoading] = useState(false);
+  const [adminUsersFromCache, setAdminUsersFromCache] = useState(false);
+  const [adminUsersError, setAdminUsersError] = useState<string | null>(null);
   const [adminReports, setAdminReports] = useState<UserReport[]>([]);
   const [adminLogs, setAdminLogs] = useState<AdminActionLog[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -457,15 +490,42 @@ function AppContent() {
     };
   }, [authReady, currentUser, needsProfileCompletion, username]);
 
+  const refreshAdminUsers = useCallback(async () => {
+    if (!authReady || !currentUser || currentUser.uid !== AUTHORIZED_ADMIN_UID || !isAdmin) {
+      return;
+    }
+    setAdminUsersLoading(true);
+    setAdminUsersError(null);
+    try {
+      const snap = await getDocsFromServer(query(collection(db, 'users')));
+      setAdminUsers(mapAdminUserDocs(snap.docs));
+      setAdminUsersFromCache(false);
+      setAdminUsersError(null);
+    } catch (err) {
+      if (auth.currentUser) {
+        console.warn('Admin users server fetch notice:', err);
+        setAdminUsersError(formatAdminUsersError(err));
+      }
+    } finally {
+      setAdminUsersLoading(false);
+    }
+  }, [authReady, currentUser, isAdmin]);
+
   // 4. Admin Listeners (strictly gated on verified primary admin)
   useEffect(() => {
     if (!authReady || !currentUser || currentUser.uid !== AUTHORIZED_ADMIN_UID || !isAdmin) {
       setAdminListings([]);
       setAdminUsers([]);
+      setAdminUsersLoading(false);
+      setAdminUsersFromCache(false);
+      setAdminUsersError(null);
       setAdminReports([]);
       setAdminLogs([]);
       return;
     }
+
+    let cancelled = false;
+    let fallbackRequested = false;
 
     const listingsQ = query(collection(db, 'listings'), orderBy('createdAt', 'desc'));
     const unsubListings = onSnapshot(
@@ -483,28 +543,49 @@ function AppContent() {
     );
 
     const usersQ = query(collection(db, 'users'));
+    setAdminUsersLoading(true);
+    setAdminUsersError(null);
+
+    const fetchUsersFromServerOnce = async () => {
+      if (cancelled || fallbackRequested) return;
+      fallbackRequested = true;
+      setAdminUsersLoading(true);
+      try {
+        const snap = await getDocsFromServer(usersQ);
+        if (cancelled) return;
+        setAdminUsers(mapAdminUserDocs(snap.docs));
+        setAdminUsersFromCache(false);
+        setAdminUsersError(null);
+      } catch (err) {
+        if (!cancelled && auth.currentUser) {
+          console.warn('Admin users server fetch notice:', err);
+          setAdminUsersError(formatAdminUsersError(err));
+        }
+      } finally {
+        if (!cancelled) {
+          setAdminUsersLoading(false);
+        }
+      }
+    };
+
     const unsubUsers = onSnapshot(
       usersQ,
       (snap) => {
-        const items = snap.docs
-          .map((d) => {
-            const data = d.data() as Partial<AdminUserRecord>;
-            return {
-              uid: data.uid ?? d.id,
-              username: data.username ?? d.id.slice(0, 8),
-              createdAt: data.createdAt,
-              accountStatus: data.accountStatus,
-              statusReason: data.statusReason,
-              statusUpdatedAt: data.statusUpdatedAt,
-              statusUpdatedBy: data.statusUpdatedBy,
-            } satisfies AdminUserRecord;
-          })
-          .sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
-        setAdminUsers(items);
+        if (cancelled) return;
+        setAdminUsers(mapAdminUserDocs(snap.docs));
+        setAdminUsersFromCache(snap.metadata.fromCache);
+        if (snap.metadata.fromCache) {
+          void fetchUsersFromServerOnce();
+        } else {
+          setAdminUsersLoading(false);
+          setAdminUsersError(null);
+        }
       },
       (err) => {
-        if (auth.currentUser) {
+        if (!cancelled && auth.currentUser) {
           console.warn('Admin users listener notice:', err);
+          setAdminUsersLoading(false);
+          setAdminUsersError(formatAdminUsersError(err));
         }
       }
     );
@@ -542,6 +623,7 @@ function AppContent() {
     );
 
     return () => {
+      cancelled = true;
       unsubListings();
       unsubUsers();
       unsubReports();
@@ -1185,6 +1267,10 @@ function AppContent() {
           adminVerificationMethod={adminVerificationMethod}
           allListings={adminListings}
           allUsers={adminUsers}
+          usersLoading={adminUsersLoading}
+          usersFromCache={adminUsersFromCache}
+          usersError={adminUsersError}
+          onRefreshUsers={() => void refreshAdminUsers()}
           reports={adminReports}
           adminLogs={adminLogs}
           unreadNotifications={unreadNotifications}

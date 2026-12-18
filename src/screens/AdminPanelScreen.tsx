@@ -21,6 +21,7 @@ import {
   MapPin,
   Menu,
   Package,
+  RefreshCw,
   Search,
   Settings,
   ShieldAlert,
@@ -67,6 +68,10 @@ interface AdminPanelScreenProps {
   adminVerificationMethod?: 'claim' | 'doc' | 'both' | 'none';
   allListings: Listing[];
   allUsers: AdminUserRecord[];
+  usersLoading?: boolean;
+  usersFromCache?: boolean;
+  usersError?: string | null;
+  onRefreshUsers?: () => void;
   reports: UserReport[];
   adminLogs: AdminActionLog[];
   unreadNotifications?: number;
@@ -123,6 +128,10 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
   adminVerificationMethod = 'none',
   allListings,
   allUsers,
+  usersLoading = false,
+  usersFromCache = false,
+  usersError = null,
+  onRefreshUsers,
   reports,
   adminLogs,
   unreadNotifications = 0,
@@ -1357,10 +1366,43 @@ export const AdminPanelScreen: React.FC<AdminPanelScreenProps> = ({
                       Kullanıcı Yönetimi ({allUsers.length})
                     </h1>
                   </div>
-                  <p className="text-xs text-white/75">
-                    Kişisel veriler gizlilik gereği maskelenmiştir
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs text-white/75">
+                      Kişisel veriler gizlilik gereği maskelenmiştir
+                    </p>
+                    {onRefreshUsers && (
+                      <button
+                        type="button"
+                        disabled={usersLoading}
+                        onClick={onRefreshUsers}
+                        className="min-h-[34px] px-3 rounded-full bg-[#06365E] border border-[#22D3EE]/60 text-xs font-semibold text-white hover:bg-[#0B4B80] disabled:opacity-60 inline-flex items-center gap-1.5"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 text-[#67E8F9] ${usersLoading ? 'animate-spin' : ''}`} />
+                        <span>{usersLoading ? 'Yenileniyor...' : 'Listeyi Yenile'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {usersError && (
+                  <div className="p-3 rounded-2xl bg-red-950/85 border border-[#F87171]/80 text-xs text-red-100 flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 text-[#F87171] shrink-0 mt-0.5" />
+                    <div className="space-y-1 min-w-0">
+                      <p className="font-bold text-white">Kullanıcı listesi sunucudan alınamadı.</p>
+                      <p className="font-mono text-[11px] text-red-200 break-words">{usersError}</p>
+                    </div>
+                  </div>
+                )}
+
+                {!usersError && usersFromCache && (
+                  <div className="p-3 rounded-2xl bg-amber-950/75 border border-amber-400/70 text-xs text-amber-100 flex items-start gap-2.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                    <p>
+                      Gösterilen liste cihaz önbelleğinden yüklendi; sunucudaki güncel kullanıcı
+                      kayıtları bekleniyor.
+                    </p>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-[1.5fr_1fr] gap-2.5">
                   <div className="relative">
